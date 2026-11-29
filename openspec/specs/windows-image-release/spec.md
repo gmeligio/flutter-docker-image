@@ -58,4 +58,3 @@ The experience context is the operator inspecting `docker inspect <org>/flutter-
 - **WHEN** an operator runs `docker inspect docker.io/<org>/flutter-windows:X.Y.Z` and inspects the `Labels` map
 - **THEN** the keys `org.opencontainers.image.source`, `org.opencontainers.image.revision`, `org.opencontainers.image.version`, and `org.opencontainers.image.title` are all present
 - **AND** `org.opencontainers.image.version` equals `X.Y.Z`
-- **AND** `org.opencontainers.image.revision` equals the commit SHA of the tag

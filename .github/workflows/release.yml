@@ -4,8 +4,6 @@ on:
   push:
     tags:
       - '*'
-  # Republish: publish chosen images of the released version in config/version.json
-  # at the dispatched ref, without creating a GitHub release.
   workflow_dispatch:
     inputs:
       images:
@@ -34,7 +32,7 @@ jobs:
     runs-on: ubuntu-26.04
     outputs:
       version: ${{ steps.select.outputs.version }}
-      windows: ${{ steps.select.outputs.windows }}
+      has_windows: ${{ steps.select.outputs.has_windows }}
       names: ${{ steps.names.outputs.matrix }}
       descriptions: ${{ steps.descriptions.outputs.matrix }}
       linux: ${{ steps.linux.outputs.matrix }}
@@ -91,9 +89,9 @@ jobs:
 
           {
             echo "version=$version"
-            echo "windows=$(jq 'any(.images[]; .dockerfile == "windows")' "$SELECTED_MANIFEST")"
-            echo "linux=$(jq 'any(.images[]; .dockerfile == "android")' "$SELECTED_MANIFEST")"
-            echo "scout=$(jq --argjson record "$record_scout" '$record and any(.images[]; .scout)' "$SELECTED_MANIFEST")"
+            echo "has_windows=$(jq 'any(.images[]; .dockerfile == "windows")' "$SELECTED_MANIFEST")"
+            echo "has_linux=$(jq 'any(.images[]; .dockerfile == "android")' "$SELECTED_MANIFEST")"
+            echo "has_scout=$(jq --argjson record "$record_scout" '$record and any(.images[]; .scout)' "$SELECTED_MANIFEST")"
           } >>"$GITHUB_OUTPUT"
 
       - name: Refuse to overwrite a published image
@@ -105,8 +103,13 @@ jobs:
           published=()
           for image in $(jq -r '.images[].name' "$SELECTED_MANIFEST"); do
             for registry in docker.io ghcr.io quay.io; do
-              if ./script/verify_published_image.sh "$registry" "$OWNER/$image" "$VERSION" >/dev/null 2>&1; then
-                published+=("$registry/$OWNER/$image:$VERSION")
+              ref="$registry/$OWNER/$image:$VERSION"
+              if result=$(./script/verify_published_image.sh "$registry" "$OWNER/$image" "$VERSION" 2>&1); then
+                published+=("$ref")
+              # 404: missing tag. 401: repository not created yet.
+              elif ! grep -qE 'HTTP (404|401) ' <<<"$result"; then
+                echo "::error::Can't tell whether $ref exists: $result"
+                exit 1
               fi
             done
           done
@@ -134,7 +137,7 @@ jobs:
 
       - name: Expand the android.Dockerfile image set
         id: linux
-        if: steps.select.outputs.linux == 'true'
+        if: steps.select.outputs.has_linux == 'true'
         uses: ./.github/actions/image-matrix
         with:
           label: linux
@@ -143,7 +146,7 @@ jobs:
 
       - name: Expand the Scout-scannable image set
         id: scout
-        if: steps.select.outputs.scout == 'true'
+        if: steps.select.outputs.has_scout == 'true'
         uses: ./.github/actions/image-matrix
         with:
           label: scout
@@ -241,7 +244,7 @@ jobs:
       contents: read
       packages: write
     needs: setup
-    if: needs.setup.outputs.windows == 'true'
+    if: needs.setup.outputs.has_windows == 'true'
     uses: ./.github/workflows/windows-image.yml
     with:
       target: flutter
@@ -395,11 +398,12 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-26.04
-    needs: release-linux
+    needs: [setup, release-linux]
     # The release/changelog is per-version, not per-image, so !cancelled() keeps
-    # it from being skipped when one image's release leg fails. Scoped to push:
-    # a republish never creates a release.
-    if: ${{ github.event_name == 'push' && !cancelled() }}
+    # it from being skipped when one image's release leg fails. A failed setup
+    # published nothing, and an immutable release would lock the tag anyway.
+    # Scoped to push: a republish never creates a release.
+    if: ${{ github.event_name == 'push' && needs.setup.result == 'success' && !cancelled() }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
@@ -429,7 +433,8 @@ jobs:
       - name: Create Github release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.setup.outputs.version }}
         run: |-
-          gh release create "${{ github.ref_name }}" \
-            --title="${{ github.ref_name }}" \
+          gh release create "$VERSION" \
+            --title="$VERSION" \
             --notes-file="${{ steps.get-tag-details.outputs.changelog_file }}"
