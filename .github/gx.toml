@@ -17,7 +17,7 @@
 "peter-evans/dockerhub-description" = "^5"
 "step-security/harden-runner" = "^2"
 
-# Rules map to the `ci-workflow-hardening` capability spec.
+# Rules enforce the workflow security rules in docs/contributing.md.
 [lint.rules]
 # Both ignored jobs are fork-gated (`head.repo.full_name == github.repository`),
 # so PR HEAD is only checked out for same-repo branches — the 'pwn request' path
