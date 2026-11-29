@@ -11,7 +11,7 @@ ARG GIT_VERSION="1:2.47.3-0+deb13u1"
 # renovate: depName=lcov
 ARG LCOV_VERSION="2.3.1-1"
 # renovate: depName=ca-certificates
-ARG CA_CERTIFICATES_VERSION="20250419"
+ARG CA_CERTIFICATES_VERSION="20250419+deb13u1"
 # renovate: depName=unzip
 ARG UNZIP_VERSION="6.0-29+deb13u1"
 
