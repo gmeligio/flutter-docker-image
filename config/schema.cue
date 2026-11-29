@@ -1,42 +1,26 @@
 import "strings"
+
 import "list"
 
-#PlatformVersion: {
-	version!: int
-}
+#SemverMinor: =~"^\\d+\\.\\d+$"
+#SemverPatch: =~"^\\d+\\.\\d+\\.\\d+$"
+#SemverQuad:  =~"^\\d+\\.\\d+\\.\\d+\\.\\d+$"
 
-#SemverMinor: {
-	version!: =~ "^\\d+.\\d+$"
-}
-
-#SemverPatch: {
-	version!: =~ "^\\d+.\\d+.\\d+$"
-}
-
-#SemverQuad: {
-	version!: =~ "^\\d+\\.\\d+\\.\\d+\\.\\d+$"
-}
+#Int: {version!: int}
+#Minor: {version!: #SemverMinor}
+#Patch: {version!: #SemverPatch}
+#Quad: {version!: #SemverQuad}
 
 #WindowsToolchain: {
-	git: #SemverPatch
+	git: #Patch
 	vsBuildTools: {
-		cmakeProject: #SemverQuad
+		cmakeProject: #Quad
 		windows11Sdk: {
 			build!: int
 		}
-		vcTools: #SemverQuad
+		vcTools: #Quad
 	}
 }
-
-#FlutterVersion: {
-	flutter: {
-		channel!: "stable"
-		commit!:  strings.MaxRunes(40)
-		#SemverPatch
-	}
-}
-
-#SemverVersion: #SemverMinor | #SemverPatch
 
 // One published image. Conditional fields rather than a disjunction
 // (#LinuxImage | #WindowsImage): CUE cannot pick a branch and reports every
@@ -64,18 +48,22 @@ import "list"
 }
 
 #Version: {
-	#FlutterVersion
-
-	android: {
-		platforms!: [...#PlatformVersion] & list.MinItems(1) & list.UniqueItems
-		java!: #PlatformVersion
-		gradle!: #SemverVersion
-		buildTools!: #SemverPatch
-		ndk!: #SemverPatch
-		cmake!: #SemverPatch
+	flutter!: {
+		channel!: "stable"
+		commit!:  strings.MaxRunes(40)
+		version!: #SemverPatch
 	}
 
-	fastlane!: #SemverPatch
+	android!: {
+		platforms!: [...#Int] & list.MinItems(1) & list.UniqueItems
+		java!:       #Int
+		gradle!:     #Minor | #Patch
+		buildTools!: #Patch
+		ndk!:        #Patch
+		cmake!:      #Patch
+	}
+
+	fastlane!: #Patch
 
 	windows!: #WindowsToolchain
 }
