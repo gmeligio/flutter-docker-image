@@ -490,13 +490,15 @@ jobs:
 
   test-gradle:
     name: Test Gradle
-    needs: setup
+    needs: build-image
+    # Fork candidate images exist only as a workflow artifact, which `container:` cannot load.
+    if: needs.build-image.outputs.is_fork != 'true'
     permissions:
       # Allow to read packages to pull the container image from GitHub Container Registry
       packages: read
     runs-on: ubuntu-26.04
     container:
-      image: ghcr.io/${{ github.repository_owner }}/flutter-android:${{ needs.setup.outputs.flutter_version }}
+      image: ghcr.io/${{ github.repository_owner }}/flutter-android:${{ needs.build-image.outputs.tag }}
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}
@@ -511,26 +513,6 @@ jobs:
 
       - name: Setup mise tools
         uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5
-
-      - name: Read version.json
-        id: version-json
-        run: |
-          {
-            echo "content<<EOF"
-            cat ./config/version.json
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Set environment variables from version.json
-        run: |
-          echo "FLUTTER_VERSION=${{ fromJson( steps.version-json.outputs.content ).flutter.version }}" >> "$GITHUB_ENV"
-          echo "FLUTTER_CHANNEL=${{ fromJson( steps.version-json.outputs.content ).flutter.channel }}" >> "$GITHUB_ENV"
-
-      - name: Setup Flutter
-        run: |
-          cd "$FLUTTER_ROOT"
-          git fetch origin ${{ env.FLUTTER_VERSION }}:${{ env.FLUTTER_VERSION }}
-          git switch --discard-changes ${{ env.FLUTTER_VERSION }}
 
       - name: Create test application
         run: |
