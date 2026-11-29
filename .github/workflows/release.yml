@@ -5,6 +5,11 @@ on:
     tags:
       - '*'
   workflow_dispatch:
+    inputs:
+      images:
+        description: 'Comma-separated image names from config/images.json, e.g. flutter-android,flutter-web'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -13,9 +18,6 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
-
-env:
-  FLUTTER_VERSION: ${{ github.ref_name }}
 
 jobs:
   # The image set is declared once in config/images.json and expanded into each
@@ -26,14 +28,17 @@ jobs:
   # !cancelled(), which alone would still run them after setup failed, on a
   # matrix of zero legs that reports green.
   setup:
-    name: Read the published image set
-    if: github.event_name == 'push'
+    name: Read the image set to publish
     runs-on: ubuntu-26.04
     outputs:
+      version: ${{ steps.select.outputs.version }}
+      has_windows: ${{ steps.select.outputs.has_windows }}
       names: ${{ steps.names.outputs.matrix }}
       descriptions: ${{ steps.descriptions.outputs.matrix }}
       linux: ${{ steps.linux.outputs.matrix }}
       scout: ${{ steps.scout.outputs.matrix }}
+    env:
+      SELECTED_MANIFEST: selected-images.json
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
@@ -46,11 +51,26 @@ jobs:
       - name: Validate version manifest
         uses: ./.github/actions/validate-version-manifest
 
-      - name: Expand the full image set
+      - name: Select the images to publish
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          IMAGES: ${{ inputs.images }}
+        run: ./script/select_images.sh "$EVENT_NAME" "$IMAGES" "$SELECTED_MANIFEST" >>"$GITHUB_OUTPUT"
+
+      - name: Refuse to overwrite a published image
+        env:
+          OWNER: ${{ github.repository_owner }}
+          VERSION: ${{ steps.select.outputs.version }}
+        run: ./script/assert_unpublished.sh "$OWNER" "$VERSION" "$SELECTED_MANIFEST"
+
+      - name: Expand the image set
         id: names
         uses: ./.github/actions/image-matrix
         with:
           label: names
+          manifest: ${{ env.SELECTED_MANIFEST }}
           filter: '[.images[] | {name}]'
 
       - name: Expand the image set with descriptions
@@ -58,26 +78,31 @@ jobs:
         uses: ./.github/actions/image-matrix
         with:
           label: descriptions
+          manifest: ${{ env.SELECTED_MANIFEST }}
           filter: '[.images[] | {name, shortDescription}]'
 
       - name: Expand the android.Dockerfile image set
         id: linux
+        if: steps.select.outputs.has_linux == 'true'
         uses: ./.github/actions/image-matrix
         with:
           label: linux
+          manifest: ${{ env.SELECTED_MANIFEST }}
           filter: '[.images[] | select(.dockerfile == "android") | {name, target}]'
 
       - name: Expand the Scout-scannable image set
         id: scout
+        if: steps.select.outputs.has_scout == 'true'
         uses: ./.github/actions/image-matrix
         with:
           label: scout
+          manifest: ${{ env.SELECTED_MANIFEST }}
           filter: '[.images[] | select(.scout) | {name}]'
 
   release-linux:
     name: Release ${{ matrix.name }}
     needs: setup
-    if: github.event_name == 'push'
+    if: needs.setup.outputs.linux != ''
     permissions:
       packages: write
     runs-on: ubuntu-26.04
@@ -164,6 +189,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    needs: setup
+    if: needs.setup.outputs.has_windows == 'true'
     uses: ./.github/workflows/windows-image.yml
     with:
       target: flutter
@@ -179,12 +206,12 @@ jobs:
     # "Did it publish?" is read from the registry by an anonymous pull, never
     # inferred from which release job succeeded — that coupling is what let this
     # job drift before. With no per-image gating each image verifies on its own
-    # leg, so one platform's failure leaves only its leg red; re-push the tag to
-    # fix it forward.
+    # leg, so one platform's failure leaves only its leg red; republish that
+    # image to fix it forward.
     needs: [setup, release-linux, release-windows]
     # !cancelled() so a failed release job doesn't skip verification of the ones
-    # that succeeded. Scoped to push, the path on which all images are built.
-    if: ${{ github.event_name == 'push' && needs.setup.result == 'success' && !cancelled() }}
+    # that succeeded.
+    if: ${{ needs.setup.result == 'success' && !cancelled() }}
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
@@ -203,7 +230,7 @@ jobs:
       # succeeds, not pass on the strength of CI's own credentials.
       - name: Verify ${{ matrix.name }} across all registries
         env:
-          TAG: ${{ env.FLUTTER_VERSION }}
+          TAG: ${{ needs.setup.outputs.version }}
           OWNER: ${{ github.repository_owner }}
           IMAGE: ${{ matrix.name }}
         run: |
@@ -219,8 +246,8 @@ jobs:
     # outcome invisible here.
     needs: [setup, release-linux, release-windows]
     # !cancelled() (not default success()) so one image's release failure does
-    # not skip the others' description sync. Scoped to push, where the release
-    # jobs run.
+    # not skip the others' description sync. Scoped to push: a republish changes
+    # no image's description.
     if: ${{ github.event_name == 'push' && needs.setup.result == 'success' && !cancelled() }}
     strategy:
       fail-fast: false
@@ -271,8 +298,8 @@ jobs:
     runs-on: ubuntu-26.04
     needs: [setup, release-linux]
     # !cancelled() (not default success()) so one image's release failure does
-    # not skip the others' Scout records. Scoped to push, where release-linux runs.
-    if: ${{ github.event_name == 'push' && needs.setup.result == 'success' && !cancelled() }}
+    # not skip the others' Scout records.
+    if: ${{ needs.setup.result == 'success' && needs.setup.outputs.scout != '' && !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -298,7 +325,7 @@ jobs:
         uses: docker/scout-action@f8c776824083494ab0d56b8105ba2ca85c86e4de # v1.18.2
         with:
           command: environment, cves
-          image: registry://${{ github.repository_owner }}/${{ env.IMAGE_REPOSITORY_NAME }}:${{ env.FLUTTER_VERSION }}
+          image: registry://${{ github.repository_owner }}/${{ env.IMAGE_REPOSITORY_NAME }}:${{ needs.setup.outputs.version }}
           environment: prod
           only-fixed: true
           organization: ${{ secrets.DOCKER_HUB_USERNAME }}
@@ -317,11 +344,12 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-26.04
-    needs: release-linux
+    needs: [setup, release-linux]
     # The release/changelog is per-version, not per-image, so !cancelled() keeps
-    # it from being skipped when one image's release leg fails. Scoped to push,
-    # where release-linux runs.
-    if: ${{ github.event_name == 'push' && !cancelled() }}
+    # it from being skipped when one image's release leg fails. A failed setup
+    # published nothing, and an immutable release would lock the tag anyway.
+    # Scoped to push: a republish never creates a release.
+    if: ${{ github.event_name == 'push' && needs.setup.result == 'success' && !cancelled() }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
@@ -351,7 +379,8 @@ jobs:
       - name: Create Github release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.setup.outputs.version }}
         run: |-
-          gh release create "${{ env.FLUTTER_VERSION }}" \
-            --title="${{ env.FLUTTER_VERSION }}" \
+          gh release create "$VERSION" \
+            --title="$VERSION" \
             --notes-file="${{ steps.get-tag-details.outputs.changelog_file }}"
