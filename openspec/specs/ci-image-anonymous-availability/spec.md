@@ -86,19 +86,6 @@ result of the release job that produces it, so that a partial or platform-scoped
 release verifies only the images it published. `verify-published` SHALL NOT
 introduce a `needs:` dependency between `release-linux` and `release-windows`.
 
-The experience context is the maintainer recovering a single platform via
-`workflow_dispatch` (Windows-only rebuild, Android skipped): the verification
-must check what was rebuilt and not fail on the platform that was intentionally
-not published in that run.
-
-#### Scenario: workflow_dispatch verifies Windows only
-
-- **GIVEN** `release.yml` is triggered via `workflow_dispatch`
-- **AND** `release-linux` is skipped while `release-windows` succeeds
-- **WHEN** `verify-published` runs
-- **THEN** it verifies the three `flutter-windows:X.Y.Z` registry pairs
-- **AND** it does not verify any `flutter-android` pair
-
 #### Scenario: A Windows release failure does not cancel Android verification
 
 - **GIVEN** a tag push where `release-linux` succeeds and `release-windows`

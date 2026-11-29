@@ -11,3 +11,19 @@ _Avoid_: PR image, handoff image
 **Published image**:
 An image released to the registries under a Flutter version tag.
 _Avoid_: Release image, latest image
+
+**Release**:
+The GitHub release and tag for a Flutter version, plus a **Published image** for every image in the **Image Set** at that version.
+_Avoid_: Version bump, tag push
+
+**Image Set**:
+The images published for every **Release**, one per kind of Flutter CI environment.
+_Avoid_: Platforms, targets
+
+**Republish**:
+Producing a **Published image** for chosen images of the **Image Set** at a version that already has a **Release**, without creating a GitHub release.
+_Avoid_: Re-release, re-tag, rebuild
+
+**Backfill**:
+A **Republish** of a version that is not the latest **Release**.
+_Avoid_: Old release
