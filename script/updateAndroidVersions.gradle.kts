@@ -42,21 +42,17 @@ tasks.register<DefaultTask>("updateAndroidVersions") {
                 ?.buildToolsVersion
             ?: error("Could not resolve buildToolsVersion from the AGP extension on project ${project.path}")
 
-        val requiredJavaVersion = readFlutterMinimumJavaVersion()
-        val javaMajor = requiredJavaVersion.majorVersion.toInt()
-
-        val installedJavaVersion = JavaVersion.current()
-        check(installedJavaVersion >= requiredJavaVersion) {
-            "Flutter requires Java $javaMajor or higher, but this JDK is " +
-                "${installedJavaVersion.majorVersion}. " +
-                "Rebuild the image with a JDK of at least $javaMajor."
+        val javaFloor = readFlutterMinimumJavaVersion()
+        val imageJdk = JavaVersion.current()
+        check(imageJdk >= javaFloor) {
+            "Flutter requires Java ${javaFloor.majorVersion} or higher, but the image JDK is " +
+                "${imageJdk.majorVersion}. See docs/adr/0001-image-jdk-follows-debian-default.md."
         }
 
         val newJsonMap = mapOf(
             "platforms" to platformVersions.map {
                 mapOf("version" to it)
             },
-            "java" to mapOf("version" to javaMajor),
             "gradle" to mapOf("version" to gradle.gradleVersion),
             "buildTools" to mapOf("version" to buildToolsVersion),
             "ndk" to mapOf("version" to flutter.ndkVersion)
