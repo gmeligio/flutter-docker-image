@@ -11,7 +11,7 @@
       }
     ],
     "java": {
-      "version": 17
+      "version": 21
     },
     "gradle": {
       "version": "9.5.0"

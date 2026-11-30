@@ -37,7 +37,7 @@ commandTests:
       - -c
       - java -version 2>&1 | awk -F'["."]' '/version/ {print $2}'
     expectedOutput:
-      - "17"
+      - "21"
   - name: CMake is pinned
     command: ls
     args:

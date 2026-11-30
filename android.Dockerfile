@@ -139,14 +139,12 @@ ENV ANDROID_HOME="$SDK_ROOT/android-sdk" \
     JAVA_HOME="/usr/lib/jvm/java-${android_java_version}-openjdk-amd64"
 ENV PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$HOME/.local/bin"
 
-# renovate: depName=openjdk-17-jdk-headless
-ARG OPENJDK_17_JDK_HEADLESS_VERSION="17.0.21.1+2-1~deb12u1"
+# renovate: depName=openjdk-21-jdk-headless
+ARG OPENJDK_21_JDK_HEADLESS_VERSION="21.0.13.1+2-1~deb13u1"
 # renovate: depName=sudo
 ARG SUDO_VERSION="1.9.16p2-3+deb13u5"
 
 USER root
-# Trixie has no openjdk-17; bookworm does.
-COPY config/debian_12_bookworm.sources /etc/apt/sources.list.d/debian_12_bookworm.sources
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
     # For Android x86 emulators
@@ -159,11 +157,10 @@ RUN apt-get update \
     # libgtk-3-0=3.24.33-1ubuntu2 \
     # libgdk-pixbuf2.0-0=2.40.2-2build4 \
     # JDK, not JRE: the Android build needs jlink
-    "openjdk-${android_java_version}-jdk-headless=$OPENJDK_17_JDK_HEADLESS_VERSION" \
+    "openjdk-${android_java_version}-jdk-headless=$OPENJDK_21_JDK_HEADLESS_VERSION" \
     # To allow changing ownership in GitLab CI /builds
     sudo="$SUDO_VERSION" \
     && rm -rf /var/lib/apt/lists/* \
-    && rm /etc/apt/sources.list.d/debian_12_bookworm.sources \
     && echo "flutter ALL= NOPASSWD:/bin/chown -R flutter /builds, /bin/chown -R flutter /builds/*" >> /etc/sudoers.d/flutter
 
 USER flutter:flutter

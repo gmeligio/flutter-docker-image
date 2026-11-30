@@ -27,3 +27,11 @@ _Avoid_: Re-release, re-tag, rebuild
 **Backfill**:
 A **Republish** of a version that is not the latest **Release**.
 _Avoid_: Old release
+
+**Java floor**:
+The lowest Java major that Flutter accepts for Android builds.
+_Avoid_: Required Java version
+
+**Image JDK**:
+The JDK major that the Android image of the **Image Set** ships, at or above the **Java floor**.
+_Avoid_: Installed Java version
