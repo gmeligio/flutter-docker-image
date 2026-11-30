@@ -31,15 +31,6 @@
         "https://deb.debian.org/debian?suite=trixie&components=main&binaryArch=amd64",
         "https://deb.debian.org/debian-security?suite=trixie-security&components=main&binaryArch=amd64"
       ]
-    },
-    {
-      "description": "Trixie has no openjdk-17, so the android stage adds bookworm to get it. Mirrors config/debian_12_bookworm.sources. The security suite is required, not a nicety — the only installable openjdk-17 comes from there (#555). Keep this rule last; a later match would replace the URLs above.",
-      "matchDatasources": ["deb"],
-      "matchPackageNames": ["openjdk-17-jdk-headless"],
-      "registryUrls": [
-        "https://deb.debian.org/debian?suite=bookworm&components=main,contrib,non-free,non-free-firmware&binaryArch=amd64",
-        "https://deb.debian.org/debian-security?suite=bookworm-security&components=main,contrib,non-free,non-free-firmware&binaryArch=amd64"
-      ]
     }
   ],
   "customManagers": [
