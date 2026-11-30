@@ -49,8 +49,7 @@ output: {
 					args: input.commandTests[2].args
 					expectedOutput: [android_ndk_version]
 				},
-				// Guard: the image JDK must match android.java.version, which is set by hand
-				// when the base image's Debian release changes its default JDK.
+				// android.java.version is hand-set: docs/adr/0001-image-jdk-follows-debian-default.md
 				{
 					name: input.commandTests[3].name
 					command: input.commandTests[3].command

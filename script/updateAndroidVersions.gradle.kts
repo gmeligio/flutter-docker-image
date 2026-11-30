@@ -4,7 +4,7 @@
 // reachable without setAccessible -- but the getter carries a `$<module>`
 // suffix, and @VisibleForTesting emits a same-prefix `$annotations` twin that
 // returns void. Match on the return type; `Class.methods` order is unspecified.
-fun readFlutterMinimumJavaVersion(): JavaVersion {
+fun readFlutterJavaFloor(): JavaVersion {
     val checker = Class.forName("com.flutter.gradle.DependencyVersionChecker")
     val getter = checker.methods
         .filter { it.parameterCount == 0 && it.returnType == JavaVersion::class.java }
@@ -42,7 +42,7 @@ tasks.register<DefaultTask>("updateAndroidVersions") {
                 ?.buildToolsVersion
             ?: error("Could not resolve buildToolsVersion from the AGP extension on project ${project.path}")
 
-        val javaFloor = readFlutterMinimumJavaVersion()
+        val javaFloor = readFlutterJavaFloor()
         val imageJdk = JavaVersion.current()
         check(imageJdk >= javaFloor) {
             "Flutter requires Java ${javaFloor.majorVersion} or higher, but the image JDK is " +
