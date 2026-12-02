@@ -1,5 +1,6 @@
-name: gx
+name: Tidy
 
+# Fork runs get no secrets, so `fix` cannot push there; forks rely on the checks failing.
 on:
   pull_request:
     paths:
@@ -7,9 +8,12 @@ on:
       - .github/actions/**
       - .github/gx.toml
       - .github/gx.lock
+      - docs/build.mjs
+      - docs/examples.cue
+      - config/version.json
+      - config/images.json
   workflow_dispatch:
 
-# Read-only permissions by default; the tidy job's auto-fix step uses a GitHub App token.
 permissions:
   contents: read
 
@@ -38,11 +42,37 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gx lint
 
-  tidy:
-    name: Tidy lockfile
-    # Skip PRs from forks: the App token below is scoped to the upstream repo
-    # and the fork branch is on the contributor's repo, so the push would fail.
-    # Those PRs still get lint feedback and must run `gx tidy` locally.
+  check-docs:
+    name: Check docs are in sync
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+
+      - name: Setup mise tools
+        uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5
+
+      - name: Regenerate documentation
+        run: mise run docs
+
+      - name: Fail if the committed docs output is stale
+        run: |
+          if ! git diff --exit-code; then
+            {
+              echo "::error::Generated docs/examples are out of date with config/version.json, docs/build.mjs, or docs/examples.cue."
+              echo "Run 'mise run docs' and commit the result."
+            } >&2
+            exit 1
+          fi
+
+  fix:
+    name: Commit fixes
+    # The App token is scoped to this repo, so it cannot push to a fork branch.
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-26.04
     steps:
@@ -63,8 +93,8 @@ jobs:
       - name: Checkout PR branch
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           token: ${{ steps.app-token.outputs.token }}
 
       - name: Setup mise tools
@@ -75,8 +105,11 @@ jobs:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         run: gx tidy
 
-      - name: Detect lock drift
-        id: drift
+      - name: Regenerate documentation
+        run: mise run docs
+
+      - name: Detect changes
+        id: changes
         run: |
           if [ -n "$(git status --porcelain)" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -84,10 +117,10 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Commit and push lock updates if any
-        if: steps.drift.outputs.changed == 'true'
+      - name: Commit and push fixes
+        if: steps.changes.outputs.changed == 'true'
         uses: grafana/github-api-commit-action@b1d81091e8480dd11fcea8bc1f0ab977a0376ca5 # v1.0.0
         with:
-          commit-message: "chore(deps): sync .github/gx.lock via gx tidy"
+          commit-message: "chore: sync generated files via tidy"
           stage-all-files: true
           token: ${{ steps.app-token.outputs.token }}
