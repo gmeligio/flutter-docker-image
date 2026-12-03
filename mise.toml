@@ -10,7 +10,7 @@ node = "lts"
 # Code-generate the committed docs output from config/version.json (the single
 # source of truth, CUE-validated by config/schema.cue): readme.md via the Node
 # generator, and examples/*.yml via `cue export`. windows.md, contributing.md,
-# and LICENSE.md are static. Used by update-docs.yml (check + generate),
+# and LICENSE.md are static. Used by tidy.yml (check-docs + fix),
 # build.yml, and update-version.yml, and run locally as `mise run docs`.
 [tasks.docs]
 description = "Code-generate readme.md and examples/*.yml from config/version.json"
