@@ -1,0 +1,25 @@
+name: Setup mise
+description: Install the mise version pinned by `min_version` in mise.toml, then the locked tools.
+
+inputs:
+  install:
+    description: Whether to install the tools; false lets `mise lock` run before a stale lock fails `mise install --locked`.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    # mise-action reads no version from mise.toml; without an explicit version it
+    # reuses whatever mise is cached, which writes a different mise.lock (#621).
+    - name: Read pinned mise version
+      id: pin
+      shell: bash
+      run: |
+        version="$(sed -n 's/^min_version = "\(.*\)"$/\1/p' mise.toml)"
+        echo "version=${version:?min_version not found in mise.toml}" >> "$GITHUB_OUTPUT"
+
+    - name: Setup mise tools
+      uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5
+      with:
+        version: ${{ steps.pin.outputs.version }}
+        install: ${{ inputs.install }}
