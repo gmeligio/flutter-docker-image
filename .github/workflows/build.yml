@@ -477,8 +477,7 @@ jobs:
         run: mise run docs
 
       # Upload generated docs so reviewers can inspect them. Commit-back is
-      # handled by update-docs.yml on push to main — pushing to fork PR
-      # branches is not possible with base-repo credentials.
+      # handled by tidy.yml on same-repo PRs; fork PR branches cannot be pushed to.
       - name: Upload built docs
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:

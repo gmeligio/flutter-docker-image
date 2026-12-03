@@ -22,7 +22,7 @@ Regenerate everything with one task (`node` and `cue` are pinned in `mise.toml`)
 mise run docs
 ```
 
-CI enforces this: `update-docs.yml` re-runs `mise run docs` and fails with `git diff --exit-code` if the committed `readme.md` or `examples/` drift from the generators. On same-repo PRs the regenerated output is committed back automatically; fork PRs must run `mise run docs` and commit the result.
+CI enforces this: `tidy.yml` re-runs `mise run docs` and fails with `git diff --exit-code` if the committed `readme.md` or `examples/` drift from the generators. On same-repo PRs the regenerated output is committed back automatically; fork PRs must run `mise run docs` and commit the result.
 
 ## Building the images locally
 
@@ -76,7 +76,7 @@ Adding a new action looks like adding a single line under `[actions]` in `.githu
 
 …then `gx tidy` resolves the SHA, writes the lock entry, and rewrites the `uses:` line.
 
-The `lint` job in `.github/workflows/gx.yml` fails any pull request that introduces an unpinned `uses:` reference or a lock that disagrees with the workflows. The sibling `tidy` job runs `gx tidy` and pushes a fixup commit on PRs from this repository if the lock is stale (forks must run `gx tidy` locally).
+The `lint` job in `.github/workflows/tidy.yml` fails any pull request that introduces an unpinned `uses:` reference or a lock that disagrees with the workflows. The sibling `fix` job runs `gx tidy` and pushes a fixup commit on PRs from this repository if the lock is stale (forks must run `gx tidy` locally).
 
 ### Workflow security rules
 

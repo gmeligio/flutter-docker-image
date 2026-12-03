@@ -19,15 +19,11 @@
 
 # Rules enforce the workflow security rules in docs/contributing.md.
 [lint.rules]
-# Both ignored jobs are fork-gated (`head.repo.full_name == github.repository`),
-# so PR HEAD is only checked out for same-repo branches — the 'pwn request' path
-# is unreachable, but gx can't see the `if:` gate.
-#   - gx.yml `tidy`: lockfile tidy on same-repo PRs.
-#   - update-docs.yml `generate`: writes regenerated docs to the PR branch
-#     (maintainer / renovate[bot] only); needs write + PR-head checkout.
+# tidy.yml `fix` checks out the PR branch with an App token, but only for
+# same-repo PRs (`head.repo.full_name == github.repository`), so the 'pwn
+# request' path is unreachable; gx can't see the `if:` gate.
 pr-head-checkout = { level = "error", ignore = [
-    { workflow = ".github/workflows/gx.yml" },
-    { workflow = ".github/workflows/update-docs.yml" },
+    { workflow = ".github/workflows/tidy.yml", job = "fix" },
 ] }
 
 # windows-image.yml is reusable (`workflow_call`) and omits `permissions:` so each
