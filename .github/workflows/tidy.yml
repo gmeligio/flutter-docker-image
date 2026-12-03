@@ -12,6 +12,8 @@ on:
       - docs/examples.cue
       - config/version.json
       - config/images.json
+      - mise.toml
+      - mise.lock
   workflow_dispatch:
 
 permissions:
@@ -35,7 +37,7 @@ jobs:
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
 
       - name: Setup mise tools
-        uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5
+        uses: ./.github/actions/setup-mise
 
       - name: Lint pinned GitHub Actions
         env:
@@ -55,7 +57,7 @@ jobs:
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
 
       - name: Setup mise tools
-        uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5
+        uses: ./.github/actions/setup-mise
 
       - name: Regenerate documentation
         run: mise run docs
@@ -67,6 +69,34 @@ jobs:
               echo "::error::Generated docs/examples are out of date with config/version.json, docs/build.mjs, or docs/examples.cue."
               echo "Run 'mise run docs' and commit the result."
             } >&2
+            exit 1
+          fi
+
+  check-mise-lock:
+    name: Check mise.lock is in sync
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+
+      - name: Setup mise
+        uses: ./.github/actions/setup-mise
+        with:
+          install: "false"
+
+      # `mise lock --check` ignores metadata drift such as `unsupported_platforms`.
+      - name: Fail if mise.lock differs from what the pinned mise writes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mise lock
+          if ! git diff --exit-code mise.lock; then
+            echo "::error::mise.lock is out of date. Run 'mise lock' with mise $(mise --version | cut -d' ' -f1) and commit the result." >&2
             exit 1
           fi
 
@@ -97,8 +127,20 @@ jobs:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           token: ${{ steps.app-token.outputs.token }}
 
-      - name: Setup mise tools
-        uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5
+      - name: Setup mise
+        uses: ./.github/actions/setup-mise
+        with:
+          install: "false"
+
+      - name: Run mise lock
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: mise lock
+
+      - name: Install mise tools
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: mise install
 
       - name: Run gx tidy
         env:

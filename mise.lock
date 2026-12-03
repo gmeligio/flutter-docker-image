@@ -133,6 +133,11 @@ url_api = "https://api.github.com/repos/GoogleContainerTools/container-structure
 version = "0.8.5"
 backend = "github:gmeligio/gx"
 specifiers = ["v0.8.5"]
+unsupported_platforms = [
+    "linux-arm64",
+    "linux-arm64-musl",
+    "macos-x64",
+]
 
 [tools."github:gmeligio/gx"."platforms.linux-x64"]
 checksum = "sha256:6079ede27c9a97ee2a17861c9ab808d09de8ca6db2f0c564b68ca448e5088175"

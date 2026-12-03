@@ -6,6 +6,10 @@ An AI-generated wiki for this repository is available at [deepwiki.com/gmeligio/
 
 The wiki is kept current automatically: DeepWiki re-indexes the repository whenever it detects the DeepWiki badge in `readme.md`. No manual action is required after merging to `main`.
 
+## Tooling with mise
+
+`mise.toml` pins the tools and the mise version itself (`min_version`); CI installs exactly that mise. Installs are locked, so they never rewrite `mise.lock`. Change a tool with `mise lock <tool>@<version>`, which updates both files. `tidy.yml` relocks `mise.lock` with the pinned mise on same-repo PRs; fork PRs must run `mise lock` and commit the result.
+
 ## Building the docs locally
 
 `readme.md` and the per-backend CI examples under `examples/` are code-generated from `config/version.json` (the single source of truth). Do **not** edit those files by hand — edit the generators and regenerate:
