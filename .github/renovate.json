@@ -36,6 +36,15 @@
   "customManagers": [
     {
       "customType": "regex",
+      "description": "Read the mise version pin from mise.toml; CI installs exactly that mise",
+      "managerFilePatterns": ["/^mise\\.toml$/"],
+      "matchStrings": [
+        "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)\\s+min_version\\s*=\\s*\"(?<currentValue>[^\"]+)\""
+      ],
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
       "description": "Read GitHub Action specifiers from gx.toml",
       "managerFilePatterns": ["/^\\.github/gx\\.toml$/"],
       "matchStrings": [
