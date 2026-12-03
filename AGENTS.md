@@ -1,6 +1,6 @@
 # AGENTS.md
 
-- Changes to `.github/renovate.json` go on a branch named `renovate/reconfigure`.
+- Changes to `.github/renovate.json` go on a `renovate/reconfigure` branch freshly cut from `main`.
 
 ## Agent skills
 
