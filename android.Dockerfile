@@ -166,26 +166,34 @@ RUN apt-get update \
 USER flutter:flutter
 WORKDIR "$HOME"
 
+ARG android_cmdline_tools_version
 ARG android_build_tools_version
 ARG android_platform_versions
 ARG android_ndk_version
 ARG cmake_version
 
+# Only provides an sdkmanager to install the pinned version; never shipped.
+ARG bootstrap_cmdline_tools_url="https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip"
+ARG bootstrap_cmdline_tools_sha1="040d3996a65543d22ec4bf73e4c37aa37a8d4af4"
+
 RUN mkdir -p "$ANDROID_HOME" \
     && chown -R flutter:flutter "$ANDROID_HOME" \
-    && command_line_tools_url="$(curl -s https://developer.android.com/studio/ | grep -o 'https://dl.google.com/android/repository/commandlinetools-linux-[0-9]\+_latest.zip')" \
-    && curl -o android-cmdline-tools.zip "$command_line_tools_url" \
-    && mkdir -p "$ANDROID_HOME/cmdline-tools/" \
-    && unzip -q android-cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools/" \
-    && mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest" \
-    && rm android-cmdline-tools.zip \
+    && bootstrap_dir="$(mktemp -d)" \
+    && curl -fsSLo "$bootstrap_dir/cmdline-tools.zip" "$bootstrap_cmdline_tools_url" \
+    && echo "$bootstrap_cmdline_tools_sha1  $bootstrap_dir/cmdline-tools.zip" | sha1sum -c - \
+    && unzip -q "$bootstrap_dir/cmdline-tools.zip" -d "$bootstrap_dir" \
+    && (yes || true) | "$bootstrap_dir/cmdline-tools/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses \
+    && "$bootstrap_dir/cmdline-tools/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "cmdline-tools;$android_cmdline_tools_version" \
+    && rm -r "$bootstrap_dir" \
+    && mv "$ANDROID_HOME/cmdline-tools/$android_cmdline_tools_version" "$ANDROID_HOME/cmdline-tools/latest" \
+    # Without this, every sdkmanager run warns that cmdline-tools sits in an inconsistent location.
+    && rm "$ANDROID_HOME/cmdline-tools/latest/package.xml" \
     # Installing deprecated Android SDK Tools (revision: 26.1.1)
     # Because Flutter always downloads it, even when it's not necessary, with log: "Install Android SDK Tools (revision: 26.1.1)"
     # && curl -o android-sdk-tools.zip https://dl.google.com/android/repository/sdk-tools-linux-4333796.zip \
     # && mkdir -p "$ANDROID_HOME/" \
     # && unzip -q android-sdk-tools.zip -d "$ANDROID_HOME/" \
     # && rm android-sdk-tools.zip \
-    && (yes || true) | sdkmanager --licenses \
     # && mkdir -p "$HOME/.local/bin" \
     # && curl -o "$HOME/.local/bin/android-wait-for-emulator" https://raw.githubusercontent.com/travis-ci/travis-cookbooks/master/community-cookbooks/android-sdk/files/default/android-wait-for-emulator \
     # && chmod +x "$HOME/.local/bin/android-wait-for-emulator" \
