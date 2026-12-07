@@ -64,6 +64,7 @@ jobs:
 
       - name: Fail if the committed docs output is stale
         run: |
+          git add --intent-to-add docs/dockerhub
           if ! git diff --exit-code; then
             {
               echo "::error::Generated docs/examples are out of date with config/version.json, docs/build.mjs, or docs/examples.cue."

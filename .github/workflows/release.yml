@@ -289,7 +289,7 @@ jobs:
           # every call, so a shared value would overwrite flutter-windows's more
           # specific one.
           short-description: ${{ matrix.shortDescription }}
-          readme-filepath: readme.md
+          readme-filepath: docs/dockerhub/${{ matrix.name }}.md
 
   record-image:
     name: Record image in Scout (${{ matrix.name }})

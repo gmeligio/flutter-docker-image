@@ -28,6 +28,7 @@ import "list"
 #Image: {
 	name!:             string
 	shortDescription!: strings.MaxRunes(100) // Docker Hub truncates beyond this
+	buildCommand!:     string
 	scout!:            bool
 	prTag!:            bool
 	dockerfile!:       "android" | "windows"

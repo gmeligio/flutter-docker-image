@@ -10,13 +10,13 @@ Minimal Docker images for building Flutter apps in Continuous Integration (CI), 
 docker run --rm -it ghcr.io/gmeligio/flutter-android:3.50.2 flutter build apk
 ```
 
-Each image is tagged with the Flutter version it ships (`:3.50.2`), there is no `latest` tag ([see more on the why](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/faq.md#why-there-is-no-dynamic-tag-like-latest)). All tools running in the image have analytics disabled and opt-in with `ENABLE_ANALYTICS=true`, and a rootless `flutter:flutter` user.
+Each image is tagged with the Flutter version it ships (`:3.50.2`), there is no `latest` tag ([see more on the why](docs/faq.md#why-there-is-no-dynamic-tag-like-latest)). All tools running in the image have analytics disabled and opt-in with `ENABLE_ANALYTICS=true`, and a rootless `flutter:flutter` user.
 
-[`config/version.json`](https://github.com/gmeligio/flutter-docker-image/blob/main/config/version.json) contains the versions of the tools included in the images like Android SDK, Fastlane and Windows toolchain.
+[`config/version.json`](config/version.json) contains the versions of the tools included in the images like Android SDK, Fastlane and Windows toolchain.
 
 ## Registries
 
-Every image is published to three registries:
+Published to three registries:
 
 | Registry | flutter-android | flutter-web | flutter-linux | flutter-windows |
 | --- | --- | --- | --- | --- |
@@ -25,6 +25,8 @@ Every image is published to three registries:
 | Quay | [quay.io/gmeligio/flutter-android:3.50.2](https://quay.io/repository/gmeligio/flutter-android) | [quay.io/gmeligio/flutter-web:3.50.2](https://quay.io/repository/gmeligio/flutter-web) | [quay.io/gmeligio/flutter-linux:3.50.2](https://quay.io/repository/gmeligio/flutter-linux) | [quay.io/gmeligio/flutter-windows:3.50.2](https://quay.io/repository/gmeligio/flutter-windows) |
 
 ## Running on CI
+
+### flutter-android
 
 ```yaml
 jobs:
@@ -39,7 +41,37 @@ jobs:
         run: flutter build apk
 ```
 
-Windows:
+### flutter-web
+
+```yaml
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    container:
+      image: ghcr.io/gmeligio/flutter-web:3.50.2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build
+        run: flutter build web
+```
+
+### flutter-linux
+
+```yaml
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    container:
+      image: ghcr.io/gmeligio/flutter-linux:3.50.2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build
+        run: flutter build linux
+```
+
+### flutter-windows
 
 ```yaml
 jobs:
@@ -52,13 +84,13 @@ jobs:
         run: docker run --rm -v ${{ github.workspace }}:C:\app -w C:\app ghcr.io/gmeligio/flutter-windows:3.50.2 flutter build windows
 ```
 
-See example workflows for GitHub Actions, GitLab CI, Gitea, and Forgejo in [`examples/`](https://github.com/gmeligio/flutter-docker-image/tree/main/examples).
+See example workflows for GitHub Actions, GitLab CI, Gitea, and Forgejo in [`examples/`](examples).
 
 ## More
 
-* [Building the images locally](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/contributing.md#building-the-images-locally)
-* [FAQ](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/faq.md)
-* [Contributing](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/contributing.md)
+* [Building the images locally](docs/contributing.md#building-the-images-locally)
+* [FAQ](docs/faq.md)
+* [Contributing](docs/contributing.md)
 
 ## License
 
@@ -68,4 +100,4 @@ As with all Docker images, these likely also contain other software which may be
 
 As for any pre-built image usage, it is the image user's responsibility to ensure that any use of this image complies with any relevant licenses for all software contained within.
 
-The [sources](https://github.com/gmeligio/flutter-docker-image) for producing these Docker images are licensed under [MIT License](https://github.com/gmeligio/flutter-docker-image/blob/main/LICENSE.md).
+The [sources](.) for producing these Docker images are licensed under [MIT License](LICENSE.md).

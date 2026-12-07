@@ -5,7 +5,8 @@
       "dockerfile": "android",
       "target": "android",
       "testConfig": "test/android.yml",
-      "shortDescription": "Docker images for Flutter Continuous Integration (CI)",
+      "shortDescription": "Flutter SDK with Android SDK for building Android apps in CI",
+      "buildCommand": "flutter build apk",
       "scout": true,
       "prTag": true
     },
@@ -14,7 +15,8 @@
       "dockerfile": "android",
       "target": "web",
       "testConfig": "test/web.yml",
-      "shortDescription": "Docker images for Flutter Continuous Integration (CI)",
+      "shortDescription": "Flutter SDK for building web apps in CI",
+      "buildCommand": "flutter build web",
       "scout": true,
       "prTag": true
     },
@@ -23,14 +25,16 @@
       "dockerfile": "android",
       "target": "linux",
       "testConfig": "test/linux.yml",
-      "shortDescription": "Docker images for Flutter Continuous Integration (CI)",
+      "shortDescription": "Flutter SDK with Linux desktop toolchain for building Linux apps in CI",
+      "buildCommand": "flutter build linux",
       "scout": true,
       "prTag": true
     },
     {
       "name": "flutter-windows",
       "dockerfile": "windows",
-      "shortDescription": "Docker images for Flutter CI in Windows platform",
+      "shortDescription": "Flutter SDK with Visual Studio Build Tools for building Windows apps in CI",
+      "buildCommand": "flutter build windows",
       "scout": false,
       "prTag": false
     }
