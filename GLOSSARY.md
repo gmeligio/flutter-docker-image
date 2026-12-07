@@ -9,7 +9,7 @@ The image built from the commit under test, before any release.
 _Avoid_: PR image, handoff image
 
 **Published image**:
-An image released to the registries under a Flutter version tag.
+An image released to the registries under a Flutter version tag. Never deleted.
 _Avoid_: Release image, latest image
 
 **Release**:
