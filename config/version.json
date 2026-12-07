@@ -1,8 +1,8 @@
 {
   "flutter": {
     "channel": "stable",
-    "commit": "ae9b586f34a8443573f82ef57c3bf914a908cbf7",
-    "version": "3.50.1"
+    "commit": "7ba05ddf9b7af365a5d690bd7c42718d74a17a75",
+    "version": "3.50.2"
   },
   "android": {
     "platforms": [
@@ -15,6 +15,9 @@
     },
     "gradle": {
       "version": "9.5.0"
+    },
+    "cmdlineTools": {
+      "version": "22.0"
     },
     "buildTools": {
       "version": "36.0.0"

@@ -55,12 +55,13 @@ import "list"
 	}
 
 	android!: {
-		platforms!: [...#Int] & list.MinItems(1) & list.UniqueItems
-		java!:       #Int
-		gradle!:     #Minor | #Patch
-		buildTools!: #Patch
-		ndk!:        #Patch
-		cmake!:      #Patch
+		platforms!:    [...#Int] & list.MinItems(1) & list.UniqueItems
+		java!:         #Int
+		gradle!:       #Minor | #Patch
+		cmdlineTools!: #Minor
+		buildTools!:   #Patch
+		ndk!:          #Patch
+		cmake!:        #Patch
 	}
 
 	fastlane!: #Patch

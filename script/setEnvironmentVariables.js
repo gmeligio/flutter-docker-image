@@ -66,6 +66,7 @@ module.exports = async ({ core }) => {
     exports = {
       FLUTTER_VERSION: read('flutter.version'),
       FASTLANE_VERSION: read('fastlane.version'),
+      ANDROID_CMDLINE_TOOLS_VERSION: read('android.cmdlineTools.version'),
       ANDROID_BUILD_TOOLS_VERSION: read('android.buildTools.version'),
       ANDROID_JAVA_VERSION: read('android.java.version'),
       ANDROID_PLATFORM_VERSIONS: readPlatformVersions(),
