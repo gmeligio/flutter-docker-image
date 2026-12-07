@@ -9,6 +9,18 @@
   ],
   "mode": "full",
   "automerge": true,
+  "description": "ignorePaths repeats config:recommended's list minus **/test/**, so the cmdline-tools manager can bump test/android.yml",
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/bower_components/**",
+    "**/vendor/**",
+    "**/examples/**",
+    "**/__tests__/**",
+    "**/tests/**",
+    "**/__fixtures__/**",
+    "**/.mise/locks/**",
+    "**/.config/mise/locks/**"
+  ],
   "gitIgnoredAuthors": [
     "180343340+verified-commit[bot]@users.noreply.github.com"
   ],
@@ -44,9 +56,49 @@
       "matchDepNames": ["jdx/mise"],
       "matchUpdateTypes": ["patch"],
       "enabled": false
+    },
+    {
+      "description": "cmdline-tools majors can change the sdkmanager CLI that image users script against (24.0 wraps the native `android` binary); review by hand",
+      "matchDepNames": ["cmdline-tools"],
+      "matchUpdateTypes": ["major"],
+      "automerge": false
     }
   ],
+  "customDatasources": {
+    "android-cmdline-tools": {
+      "description": "Stable cmdline-tools releases from Google's SDK repository index, one <remotePackage> line per version",
+      "defaultRegistryUrlTemplate": "https://dl.google.com/android/repository/repository2-3.xml",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": releases[$match(version, /^<remotePackage path=\"cmdline-tools;\\d+\\.\\d+\">$/)].{\"version\": $replace(version, /^.*cmdline-tools;(\\d+\\.\\d+).*$/, \"$1\")}}"
+      ]
+    }
+  },
   "customManagers": [
+    {
+      "customType": "jsonata",
+      "description": "Read the Android cmdline-tools pin from the version manifest",
+      "fileFormat": "json",
+      "managerFilePatterns": ["/^config/version\\.json$/"],
+      "matchStrings": [
+        "android.cmdlineTools.{\"depName\": \"cmdline-tools\", \"currentValue\": version}"
+      ],
+      "datasourceTemplate": "custom.android-cmdline-tools",
+      "versioningTemplate": "loose"
+    },
+    {
+      "customType": "regex",
+      "description": "Bump the cmdline-tools expectation in test/android.yml alongside the manifest; update_test.sh generates the same values, so validate-generated-config stays green",
+      "managerFilePatterns": ["/^test/android\\.yml$/"],
+      "matchStrings": [
+        "Command-line Tools is version (?<currentValue>\\d+\\.\\d+)",
+        "Pkg\\.Revision=(?<currentValue>\\d+\\.\\d+)",
+        "Pkg\\.Path=cmdline-tools;(?<currentValue>\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "cmdline-tools",
+      "datasourceTemplate": "custom.android-cmdline-tools",
+      "versioningTemplate": "loose"
+    },
     {
       "customType": "regex",
       "description": "Read the mise version pin from mise.toml; CI installs exactly that mise",
