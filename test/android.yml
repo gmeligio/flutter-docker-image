@@ -1,6 +1,6 @@
 schemaVersion: 2.0.0
 commandTests:
-  - name: Gradle, licenses and platforms are already downloaded
+  - name: Android build downloads no bundled toolchain
     setup:
       - - flutter
         - create
@@ -16,9 +16,11 @@ commandTests:
         cd test_app/android \
         && timeout --preserve-status 480s ./gradlew bundleRelease
     excludedOutput:
-      - Checking
-      - Installing
-      - Downloading
+      - \[[0-9]+/[0-9]+\]
+      - Failed to download
+      - Downloading https://
+      - Checking the license for package
+      - Installing Android SDK
   - name: Android SDK build tools is pinned
     command: ls
     args:

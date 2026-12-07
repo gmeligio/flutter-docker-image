@@ -20,6 +20,14 @@ _Avoid_: Version bump, tag push
 The images published for every **Release**, one per kind of Flutter CI environment.
 _Avoid_: Platforms, targets
 
+**Bundled toolchain**:
+Everything a build for an image's platforms needs before any app exists, shipped inside the image so a build fetches none of it.
+_Avoid_: Precached, prebaked, offline image
+
+**App dependency**:
+A package an app declares and fetches at build time, outside the image's **Bundled toolchain**.
+_Avoid_: Precached package
+
 **Republish**:
 Producing a **Published image** for chosen images of the **Image Set** at a version that already has a **Release**, without creating a GitHub release.
 _Avoid_: Re-release, re-tag, rebuild

@@ -4,7 +4,7 @@ commandTests:
   #
   # A bracketed `[n/m]` counter is emitted for any artifact, whatever it is
   # called. That counter is the signature to exclude.
-  - name: Linux desktop build runs with the engine precached
+  - name: Linux desktop build downloads no bundled toolchain
     setup:
       - - flutter
         - create
@@ -21,8 +21,8 @@ commandTests:
         && timeout --preserve-status 480s flutter build linux --debug \
         && timeout --preserve-status 480s flutter build linux --profile \
         && timeout --preserve-status 480s flutter build linux --release
-    # All three modes: each needs its own engine artifact, so a partial
-    # precache would download for profile/release while debug stays quiet.
+    # All three modes: each needs its own engine artifact, so a partially
+    # bundled toolchain would download for profile/release while debug stays quiet.
     excludedOutput:
       # Any artifact download's progress counter, e.g.
       #   [1/1] Linux SDK

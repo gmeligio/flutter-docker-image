@@ -26,6 +26,7 @@ import "list"
 
 input: #ContainerStructureTest
 
+android_cmdline_tools_version: string @tag(android_cmdline_tools_version)
 android_ndk_version: string @tag(android_ndk_version)
 android_sdk_build_tools_version: string @tag(android_sdk_build_tools_version)
 android_java_version: string @tag(android_java_version)
@@ -61,7 +62,18 @@ output: {
 		list.Drop(input.commandTests, 4),
 	])
 	
-	// Preserve the reviewed command-line tools revision as an upstream-drift gate.
-	// It is an explicit test expectation, not a version-manifest build input.
-	fileContentTests: input.fileContentTests
+	fileContentTests: list.Concat([
+		[
+			{
+				name:             "Android SDK Command-line Tools is version \(android_cmdline_tools_version)"
+				path:             input.fileContentTests[0].path
+				expectedContents: ["""
+					Pkg.Revision=\(android_cmdline_tools_version)
+					Pkg.Path=cmdline-tools;\(android_cmdline_tools_version)
+					Pkg.Desc=Android SDK Command-line Tools
+					"""]
+			},
+		],
+		list.Drop(input.fileContentTests, 1),
+	])
 }

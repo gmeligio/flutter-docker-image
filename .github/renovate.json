@@ -31,6 +31,19 @@
         "https://deb.debian.org/debian?suite=trixie&components=main&binaryArch=amd64",
         "https://deb.debian.org/debian-security?suite=trixie-security&components=main&binaryArch=amd64"
       ]
+    },
+    {
+      "description": "Keep the mise version pin off branches that run `mise lock`; Renovate passes it to the lock step",
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["jdx/mise"],
+      "groupName": "mise"
+    },
+    {
+      "description": "mise ships several patches a week; take only month and year bumps",
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["jdx/mise"],
+      "matchUpdateTypes": ["patch"],
+      "enabled": false
     }
   ],
   "customManagers": [
