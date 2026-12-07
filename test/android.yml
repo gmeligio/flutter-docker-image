@@ -16,14 +16,11 @@ commandTests:
         cd test_app/android \
         && timeout --preserve-status 480s ./gradlew bundleRelease
     excludedOutput:
-      # flutter_tools artifact download counter, e.g. `[1/1] Android SDK`
-      - '\[[0-9]+/[0-9]+\]'
-      - 'Failed to download'
-      # Gradle wrapper distribution
-      - 'Downloading https://'
-      # sdkmanager, run by the Android Gradle plugin
-      - 'Checking the license for package'
-      - 'Installing Android SDK'
+      - \[[0-9]+/[0-9]+\]
+      - Failed to download
+      - Downloading https://
+      - Checking the license for package
+      - Installing Android SDK
   - name: Android SDK build tools is pinned
     command: ls
     args:
