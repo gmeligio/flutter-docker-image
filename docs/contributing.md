@@ -12,9 +12,9 @@ The wiki is kept current automatically: DeepWiki re-indexes the repository whene
 
 ## Building the docs locally
 
-`readme.md` and the per-backend CI examples under `examples/` are code-generated from `config/version.json` (the single source of truth). Do **not** edit those files by hand — edit the generators and regenerate:
+The files below are code-generated from `config/` (the single source of truth). Do **not** edit those files by hand — edit the generators and regenerate:
 
-- `readme.md` (GitHub README) and `docs/dockerhub/<image>.md` (each image's Docker Hub description) — composed by `docs/build.mjs` (Node standard library only, no dependencies) from `config/version.json` and `config/images.json`.
+- `readme.md` and `docs/dockerhub/<image>.md` — composed by `docs/build.mjs`; its header lists what each output is for.
 - `examples/{github-actions,gitlab-ci,gitea-actions,forgejo-actions}.yml` — emitted from `docs/examples.cue` via `cue export`.
 - `config/version.json` — the version values (Flutter, Fastlane, Gradle, NDK, build-tools, platforms) and the image tag injected into both.
 
@@ -26,7 +26,7 @@ Regenerate everything with one task (`node` and `cue` are pinned in `mise.toml`)
 mise run docs
 ```
 
-CI enforces this: `tidy.yml` re-runs `mise run docs` and fails with `git diff --exit-code` if the committed `readme.md`, `docs/dockerhub/` or `examples/` drift from the generators. On same-repo PRs the regenerated output is committed back automatically; fork PRs must run `mise run docs` and commit the result.
+CI enforces this: `tidy.yml` re-runs `mise run docs` and fails with `git diff --exit-code` if any committed generated file drifts from the generators. On same-repo PRs the regenerated output is committed back automatically; fork PRs must run `mise run docs` and commit the result.
 
 ## Building the images locally
 
