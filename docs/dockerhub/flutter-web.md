@@ -24,6 +24,8 @@ Published to three registries:
 | GitHub Container Registry | [ghcr.io/gmeligio/flutter-web:3.50.2](https://github.com/gmeligio/flutter-docker-image/pkgs/container/flutter-web) |
 | Quay | [quay.io/gmeligio/flutter-web:3.50.2](https://quay.io/repository/gmeligio/flutter-web) |
 
+Other images: [flutter-android](https://hub.docker.com/r/gmeligio/flutter-android), [flutter-linux](https://hub.docker.com/r/gmeligio/flutter-linux), [flutter-windows](https://hub.docker.com/r/gmeligio/flutter-windows)
+
 ## Running on CI
 
 ```yaml
@@ -56,5 +58,3 @@ As with all Docker images, these likely also contain other software which may be
 As for any pre-built image usage, it is the image user's responsibility to ensure that any use of this image complies with any relevant licenses for all software contained within.
 
 The [sources](https://github.com/gmeligio/flutter-docker-image) for producing these Docker images are licensed under [MIT License](https://github.com/gmeligio/flutter-docker-image/blob/main/LICENSE.md).
-
-Other images: [flutter-android](https://hub.docker.com/r/gmeligio/flutter-android), [flutter-linux](https://hub.docker.com/r/gmeligio/flutter-linux), [flutter-windows](https://hub.docker.com/r/gmeligio/flutter-windows)

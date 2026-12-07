@@ -148,10 +148,10 @@ for (const image of images) {
     runExample(image),
     about(absoluteLinks),
     registries([image]),
+    `Other images: ${others}`,
     `## Running on CI\n\n${ciSnippet(image)}`,
     more(absoluteLinks),
     license(absoluteLinks),
-    `Other images: ${others}`,
   ])
   writeFileSync(resolve(dockerHubDir, `${image.name}.md`), description)
   console.log(`📝 docs/dockerhub/${image.name}.md`)
