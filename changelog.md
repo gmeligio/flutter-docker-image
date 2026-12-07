@@ -1,8 +1,39 @@
-## [3.50.1] - 2026-11-20
+## [3.50.2] - 2026-12-07
+
+### 🚀 Features
+
+- *(ci)* Republish chosen images of a released version (#617)
+- *(android)* Ship Debian trixie's default JDK 21 (#627)
+
+### 🐛 Bug Fixes
+
+- *(deps)* Pin ca-certificates to 20250419+deb13u1 (#613)
+
+### 📚 Documentation
+
+- *(agents)* Configure agent skills setup (#619)
+- *(agents)* Cut renovate/reconfigure fresh from main (#635)
+
+### 🚜 Refactor
+
+- *(config)* Drop CUE embeddings for 0.18 strict embedding (#622)
+- *(ci)* Consolidate gx and docs autofix into tidy.yml (#631)
+
+### ⚙️ Miscellaneous Tasks
+
+- *(openspec)* Remove OpenSpec workflow (#620)
+- *(renovate)* Drop the bookworm openjdk-17 rule (#628)
+- *(mise)* Pin the mise version and keep mise.lock in sync (#632)
+- *(renovate)* Track the mise min_version pin (#633)
+## [3.50.1] - 2026-11-21
 
 ### 🐛 Bug Fixes
 
 - *(deps)* Update all non-major dependencies (#606)
+
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* Upgrade flutter to 3.50.1 (#608)
 ## [3.50.0] - 2026-11-12
 
 ### 🐛 Bug Fixes
