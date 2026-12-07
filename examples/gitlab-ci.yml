@@ -1,4 +1,4 @@
 build:
-  image: ghcr.io/gmeligio/flutter-android:3.50.1
+  image: ghcr.io/gmeligio/flutter-android:3.50.2
   script:
     - flutter build apk
