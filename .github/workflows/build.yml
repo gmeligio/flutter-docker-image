@@ -484,6 +484,7 @@ jobs:
           name: docs-${{ github.event.pull_request.number || github.sha }}
           path: |
             readme.md
+            docs/dockerhub/
             examples/
           retention-days: 14
 
