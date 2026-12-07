@@ -9,18 +9,6 @@
   ],
   "mode": "full",
   "automerge": true,
-  "description": "ignorePaths repeats config:recommended's list minus **/test/**, so the cmdline-tools manager can bump test/android.yml",
-  "ignorePaths": [
-    "**/node_modules/**",
-    "**/bower_components/**",
-    "**/vendor/**",
-    "**/examples/**",
-    "**/__tests__/**",
-    "**/tests/**",
-    "**/__fixtures__/**",
-    "**/.mise/locks/**",
-    "**/.config/mise/locks/**"
-  ],
   "gitIgnoredAuthors": [
     "180343340+verified-commit[bot]@users.noreply.github.com"
   ],
@@ -83,19 +71,6 @@
       "matchStrings": [
         "android.cmdlineTools.{\"depName\": \"cmdline-tools\", \"currentValue\": version}"
       ],
-      "datasourceTemplate": "custom.android-cmdline-tools",
-      "versioningTemplate": "loose"
-    },
-    {
-      "customType": "regex",
-      "description": "Bump the cmdline-tools expectation in test/android.yml alongside the manifest; update_test.sh generates the same values, so validate-generated-config stays green",
-      "managerFilePatterns": ["/^test/android\\.yml$/"],
-      "matchStrings": [
-        "Command-line Tools is version (?<currentValue>\\d+\\.\\d+)",
-        "Pkg\\.Revision=(?<currentValue>\\d+\\.\\d+)",
-        "Pkg\\.Path=cmdline-tools;(?<currentValue>\\d+\\.\\d+)"
-      ],
-      "depNameTemplate": "cmdline-tools",
       "datasourceTemplate": "custom.android-cmdline-tools",
       "versioningTemplate": "loose"
     },
