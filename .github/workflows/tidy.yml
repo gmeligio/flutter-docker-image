@@ -150,6 +150,9 @@ jobs:
       - name: Regenerate documentation
         run: mise run docs
 
+      - name: Regenerate test/android.yml from the manifest
+        run: ./script/update_test.sh
+
       - name: Detect changes
         id: changes
         run: |

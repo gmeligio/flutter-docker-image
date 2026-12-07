@@ -44,9 +44,36 @@
       "matchDepNames": ["jdx/mise"],
       "matchUpdateTypes": ["patch"],
       "enabled": false
+    },
+    {
+      "description": "cmdline-tools majors can change the sdkmanager CLI that image users script against (24.0 wraps the native `android` binary); review by hand",
+      "matchDepNames": ["cmdline-tools"],
+      "matchUpdateTypes": ["major"],
+      "automerge": false
     }
   ],
+  "customDatasources": {
+    "android-cmdline-tools": {
+      "description": "Stable cmdline-tools releases from Google's SDK repository index, one <remotePackage> line per version",
+      "defaultRegistryUrlTemplate": "https://dl.google.com/android/repository/repository2-3.xml",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": releases[$match(version, /^<remotePackage path=\"cmdline-tools;\\d+\\.\\d+\">$/)].{\"version\": $replace(version, /^.*cmdline-tools;(\\d+\\.\\d+).*$/, \"$1\")}}"
+      ]
+    }
+  },
   "customManagers": [
+    {
+      "customType": "jsonata",
+      "description": "Read the Android cmdline-tools pin from the version manifest",
+      "fileFormat": "json",
+      "managerFilePatterns": ["/^config/version\\.json$/"],
+      "matchStrings": [
+        "android.cmdlineTools.{\"depName\": \"cmdline-tools\", \"currentValue\": version}"
+      ],
+      "datasourceTemplate": "custom.android-cmdline-tools",
+      "versioningTemplate": "loose"
+    },
     {
       "customType": "regex",
       "description": "Read the mise version pin from mise.toml; CI installs exactly that mise",
