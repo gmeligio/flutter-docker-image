@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tell a release leg whether its image tag is already published, so a resumed or
+# Tell whether an image tag is already published, so a resumed or
 # rerun release skips it instead of overwriting its digest. An image published on
 # only some registries fails: rebuilding would overwrite those digests.
 #
