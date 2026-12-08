@@ -211,8 +211,8 @@ jobs:
     name: Verify ${{ matrix.name }} is anonymously pullable
     # "Did it publish?" is read from the registry by an anonymous pull, never
     # inferred from which release job succeeded — that coupling is what let this
-    # job drift before. With no per-image gating each image verifies on its own
-    # leg, so one platform's failure leaves only its leg red.
+    # job drift before. With no per-image gating each image verifies in its own
+    # job, so one image's failure leaves only its job red.
     needs: [setup, release-linux, release-windows]
     # !cancelled() so a failed release job doesn't skip verification of the ones
     # that succeeded.
