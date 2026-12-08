@@ -69,14 +69,14 @@ jobs:
         run: ./script/publish_state.sh "$IMAGE_REPOSITORY_PATH" "$FLUTTER_VERSION" >>"$GITHUB_OUTPUT"
 
       - name: Clean runner disk
-        if: ${{ !inputs.push || steps.published.outputs.published == 'false' }}
+        if: steps.published.outputs.published != 'true'
         uses: ./.github/actions/clean-runner-disk
 
       # Workaround for actions/runner-images#13729: the Docker service does not
       # always auto-start on windows-2025 runners. Start it and wait for the
       # daemon before `docker build`.
       - name: Ensure Docker daemon is running
-        if: ${{ !inputs.push || steps.published.outputs.published == 'false' }}
+        if: steps.published.outputs.published != 'true'
         shell: powershell
         run: |
           $svc = Get-Service docker -ErrorAction SilentlyContinue
@@ -97,7 +97,7 @@ jobs:
           exit 1
 
       - name: Load image metadata
-        if: ${{ !inputs.push || steps.published.outputs.published == 'false' }}
+        if: steps.published.outputs.published != 'true'
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
         id: metadata
         with:
@@ -135,7 +135,7 @@ jobs:
 
       # Buildx is unsupported for Windows containers, so use plain `docker build`.
       - name: Build image
-        if: ${{ !inputs.push || steps.published.outputs.published == 'false' }}
+        if: steps.published.outputs.published != 'true'
         shell: powershell
         env:
           METADATA_TAGS: ${{ steps.metadata.outputs.tags }}
