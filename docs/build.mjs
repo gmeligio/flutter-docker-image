@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Code-generates readme.md and docs/dockerhub/<image>.md from
-// config/version.json (tool versions) and config/images.json (the published
-// image set). Node standard library only (no dependencies). Run via
+// config/version.json (tool versions), config/images.json (the published
+// image set) and config/benchmark.json (time saved, when measured). Node standard library only (no dependencies). Run via
 // `mise run docs`; CI re-runs it and fails if the committed output drifts.
 //
 // readme.md is the GitHub README and covers the whole image set.
@@ -9,6 +9,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { readBenchmark, savingsTable } from '../script/benchmark.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const v = JSON.parse(readFileSync(resolve(root, 'config/version.json'), 'utf8'))
@@ -84,6 +85,20 @@ const about = (link) => `Each image is tagged with the Flutter version it ships 
 
 [\`config/version.json\`](${link.blob('config/version.json')}) contains the versions of the tools included in the images like Android SDK, Fastlane and Windows toolchain.`
 
+const benchmark = readBenchmark()
+
+const savings = (imgs) => benchmark && `## How much time it saves
+
+**Time to first build** of a new app (\`flutter create\` and the build command), median of 3 runs on GitHub-hosted runners, measured on Flutter ${benchmark.version} ([run](${benchmark.runUrl})):
+
+${savingsTable(benchmark, imgs.map((image) => image.name))}
+
+* **Bare runner**: starts with no Flutter or toolchain, as a self-hosted runner or a GitLab, Gitea or Forgejo container job does.
+* **GitHub-hosted runner**: \`ubuntu-26.04\` or \`windows-2025\` with [\`subosito/flutter-action\`](https://github.com/subosito/flutter-action) and a warm cache. These runners already ship the Android SDK, a JDK and Visual Studio.
+* A host that already has the image cached also saves the pull.
+
+Every release note lists the image sizes and time to first build of that release.`
+
 const tracking = `Images track the Flutter **${channel}** channel and the current version is **${flutter}**.`
 
 const registries = (imgs) => `## Registries
@@ -116,7 +131,7 @@ ${badges(imgs)}
 
 # ${title}
 
-${sections.join('\n\n')}
+${sections.filter(Boolean).join('\n\n')}
 `
 
 // ---- readme.md: the whole image set ----------------------------------------
@@ -124,6 +139,7 @@ const readme = page(images, 'Flutter Docker Image', [
   `Minimal Docker images for building Flutter apps in Continuous Integration (CI), for Android, Web, Linux, and Windows platforms, with the SDK and toolchain predownloaded so \`flutter\` runs without extra downloads. ${tracking}`,
   runExample(images[0]),
   about(relativeLinks),
+  savings(images),
   registries(images),
   ['## Running on CI', ...images.map((image) => `### ${image.name}\n\n${ciSnippet(image)}`)].join('\n\n'),
   more(relativeLinks),
@@ -147,6 +163,7 @@ for (const image of images) {
     `${image.shortDescription}, with the toolchain predownloaded so \`flutter\` runs without extra downloads. ${tracking}`,
     runExample(image),
     about(absoluteLinks),
+    savings([image]),
     registries([image]),
     `Other images: ${others}`,
     `## Running on CI\n\n${ciSnippet(image)}`,

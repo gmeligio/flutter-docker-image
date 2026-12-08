@@ -388,3 +388,16 @@ jobs:
           gh release create "$VERSION" \
             --title="$VERSION" \
             --notes-file="${{ steps.get-tag-details.outputs.changelog_file }}"
+
+  benchmark:
+    name: Benchmark
+    # After the release exists: the benchmark appends to its notes, and a failed
+    # benchmark cannot hold the release back.
+    needs: create-github-release
+    permissions:
+      actions: read
+      contents: write
+    uses: ./.github/workflows/benchmark.yml
+    secrets:
+      VERIFIED_COMMIT_CLIENT_ID: ${{ secrets.VERIFIED_COMMIT_CLIENT_ID }}
+      VERIFIED_COMMIT_KEY: ${{ secrets.VERIFIED_COMMIT_KEY }}
