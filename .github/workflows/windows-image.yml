@@ -61,7 +61,7 @@ jobs:
             const script = require('./script/setEnvironmentVariables.js')
             return await script({ core })
 
-      # Per leg, not once in release.yml's setup: re-running a failed leg skips
+      # Per image, not once in release.yml's setup: "Re-run failed jobs" skips
       # setup, so a setup-only check would let the rerun overwrite a partial push.
       - name: Skip an already published image
         id: published

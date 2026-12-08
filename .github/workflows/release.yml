@@ -130,8 +130,8 @@ jobs:
             const script = require('./script/setEnvironmentVariables.js')
             return await script({ core })
 
-      # Per leg, not once in setup: re-running a failed leg skips setup, so
-      # a setup-only check would let the rerun overwrite a partial push.
+      # Per image, not once in setup: "Re-run failed jobs" skips setup, so a
+      # setup-only check would let the rerun overwrite a partial push.
       - name: Skip an already published image
         id: published
         run: ./script/publish_state.sh "$IMAGE_REPOSITORY_PATH" "$FLUTTER_VERSION" >>"$GITHUB_OUTPUT"
