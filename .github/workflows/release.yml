@@ -59,12 +59,6 @@ jobs:
           IMAGES: ${{ inputs.images }}
         run: ./script/select_images.sh "$EVENT_NAME" "$IMAGES" "$SELECTED_MANIFEST" >>"$GITHUB_OUTPUT"
 
-      - name: Refuse to overwrite a published image
-        env:
-          OWNER: ${{ github.repository_owner }}
-          VERSION: ${{ steps.select.outputs.version }}
-        run: ./script/assert_unpublished.sh "$OWNER" "$VERSION" "$SELECTED_MANIFEST"
-
       - name: Expand the image set
         id: names
         uses: ./.github/actions/image-matrix
@@ -136,7 +130,14 @@ jobs:
             const script = require('./script/setEnvironmentVariables.js')
             return await script({ core })
 
+      # Per image, not once in setup: "Re-run failed jobs" skips setup, so a
+      # setup-only check would let the rerun overwrite a partial push.
+      - name: Skip an already published image
+        id: published
+        run: ./script/publish_state.sh "$IMAGE_REPOSITORY_PATH" "$FLUTTER_VERSION" >>"$GITHUB_OUTPUT"
+
       - name: Load image metadata
+        if: steps.published.outputs.published == 'false'
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
         id: metadata
         with:
@@ -148,17 +149,20 @@ jobs:
             type=raw,value=${{ env.FLUTTER_VERSION }}
 
       - name: Set up Docker Buildx
+        if: steps.published.outputs.published == 'false'
         uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
         with:
           buildkitd-flags: --debug
 
       - name: Login to Docker Hub
+        if: steps.published.outputs.published == 'false'
         uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
 
       - name: Login to GitHub Container Registry
+        if: steps.published.outputs.published == 'false'
         uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
         with:
           registry: ghcr.io
@@ -166,6 +170,7 @@ jobs:
           password: ${{ github.token }}
 
       - name: Login to Quay.io
+        if: steps.published.outputs.published == 'false'
         uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
         with:
           registry: quay.io
@@ -173,6 +178,7 @@ jobs:
           password: ${{ secrets.QUAY_ROBOT_TOKEN }}
 
       - name: Build image and push it to registries
+        if: steps.published.outputs.published == 'false'
         uses: ./.github/actions/build-linux-image
         with:
           target: ${{ matrix.target }}
@@ -205,9 +211,8 @@ jobs:
     name: Verify ${{ matrix.name }} is anonymously pullable
     # "Did it publish?" is read from the registry by an anonymous pull, never
     # inferred from which release job succeeded — that coupling is what let this
-    # job drift before. With no per-image gating each image verifies on its own
-    # leg, so one platform's failure leaves only its leg red; republish that
-    # image to fix it forward.
+    # job drift before. With no per-image gating each image verifies in its own
+    # job, so one image's failure leaves only its job red.
     needs: [setup, release-linux, release-windows]
     # !cancelled() so a failed release job doesn't skip verification of the ones
     # that succeeded.
@@ -344,12 +349,11 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-26.04
-    needs: [setup, release-linux]
-    # The release/changelog is per-version, not per-image, so !cancelled() keeps
-    # it from being skipped when one image's release leg fails. A failed setup
-    # published nothing, and an immutable release would lock the tag anyway.
+    needs: [setup, verify-published]
+    # Only once every image is verified: the release is immutable and locks the
+    # tag, so a missing image could no longer be fixed by re-pushing the tag.
     # Scoped to push: a republish never creates a release.
-    if: ${{ github.event_name == 'push' && needs.setup.result == 'success' && !cancelled() }}
+    if: ${{ github.event_name == 'push' && needs.verify-published.result == 'success' }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
