@@ -97,6 +97,21 @@ Every workflow MUST satisfy:
 
 `gx lint` enforces rules 1, 2, 3, 6 and 7 on every PR, configured in `.github/gx.toml`; review covers 4 and 5. A finding that is safe in context gets an `ignore` scoped to that workflow, with a comment saying why — never a global rule disable.
 
+## Recovering a failed release
+
+`release.yml` creates the GitHub release only after every image is published and verified, so a failed image leaves the tag movable. Each image's release job skips images already on all registries.
+
+- **Transient failure** (network, runner, registry): "Re-run failed jobs".
+- **Needs a code fix:** merge the fix, then move the tag to it. The new run builds only the missing images, verifies all, and creates the release.
+
+  ```sh
+  git push --delete origin 3.50.1
+  git tag -s 3.50.1 <fix-sha> -m 3.50.1
+  git push origin 3.50.1
+  ```
+
+- **Image on only some registries:** the job fails rather than overwrite a digest. Copy the existing digest to the missing registries (`docker buildx imagetools create --tag <missing-ref> <published-ref>`), then "Re-run failed jobs".
+
 ## Dockerfile stages
 
 1. `flutter` stage has only the dependencies required to install flutter and common tools used by flutter internal commands, like `git`.
