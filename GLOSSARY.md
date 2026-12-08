@@ -12,6 +12,10 @@ _Avoid_: PR image, handoff image
 An image released to the registries under a Flutter version tag. Never deleted.
 _Avoid_: Release image, latest image
 
+**Image SBOM**:
+The inventory of packages inside a **Published image**, attached to it in the registries.
+_Avoid_: Bill of materials, release SBOM
+
 **Release**:
 The GitHub release and tag for a Flutter version, plus a **Published image** for every image in the **Image Set** at that version.
 _Avoid_: Version bump, tag push
