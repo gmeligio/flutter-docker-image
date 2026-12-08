@@ -61,7 +61,8 @@ jobs:
             const script = require('./script/setEnvironmentVariables.js')
             return await script({ core })
 
-      # Per leg, not in setup: re-running a failed leg doesn't rerun setup.
+      # Per leg, not once in release.yml's setup: re-running a failed leg skips setup, so
+      # a setup-only check would let the rerun overwrite a partial push.
       - name: Skip an already published image
         id: published
         if: ${{ inputs.push }}
