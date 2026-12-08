@@ -10,11 +10,11 @@ There is no `latest` Docker tag on purpose. You need to specify the version of t
 
 ## How do I get the SBOM of an image?
 
-Linux images carry an SBOM attached in the registries, next to their build provenance. Images released before it was enabled, and the Windows image ([#661](https://github.com/gmeligio/flutter-docker-image/issues/661)), have none. Docker Scout uses it automatically. To read it:
+Linux images carry an Image SBOM attached in the registries, next to their build provenance. Images released before it was enabled, and the Windows image ([#661](https://github.com/gmeligio/flutter-docker-image/issues/661)), have none. Docker Scout uses it automatically. To read it, with `<image>` being `flutter-linux`, `flutter-android` or `flutter-web`:
 
 ```sh
-docker scout sbom gmeligio/flutter-android:<version>
-docker buildx imagetools inspect gmeligio/flutter-android:<version> --format '{{ json .SBOM.SPDX }}'
+docker scout sbom registry://gmeligio/<image>:<version>  # needs a Docker Hub login
+docker buildx imagetools inspect gmeligio/<image>:<version> --format '{{ json .SBOM.SPDX }}'
 ```
 
 It lists the Debian packages and what is detected by language (Java archives, Ruby gems, Python packages), but not the Flutter SDK, Android SDK components or NDK as products. trivy skips its Debian packages when given the SPDX file, so scan the image itself with trivy.

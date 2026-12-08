@@ -13,7 +13,7 @@ An image released to the registries under a Flutter version tag. Never deleted.
 _Avoid_: Release image, latest image
 
 **Image SBOM**:
-The inventory of packages inside a **Published image**, attached to it in the registries.
+The inventory of packages inside an image, attached to it in the registries.
 _Avoid_: Bill of materials, release SBOM
 
 **Release**:
