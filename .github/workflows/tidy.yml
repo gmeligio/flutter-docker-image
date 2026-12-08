@@ -61,7 +61,7 @@ jobs:
       - name: Setup mise tools
         uses: ./.github/actions/setup-mise
 
-      - name: Test the benchmark renderer
+      - name: Run script tests
         run: node --test script/
 
       - name: Regenerate documentation

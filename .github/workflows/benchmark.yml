@@ -6,8 +6,9 @@ name: Benchmark
 # through an auto-merge PR, and appends image size and time to first build to
 # the release notes.
 #
-# release.yml calls it once the GitHub release exists. Dispatch it on main to
-# benchmark the current version again.
+# release.yml calls it once the GitHub release exists. To benchmark a release
+# again, dispatch it on that release's tag, or on main while main still matches
+# the latest release.
 on:
   workflow_call:
     secrets:
@@ -17,6 +18,8 @@ on:
         required: true
   workflow_dispatch:
 
+# Declared despite workflow_call: workflow_dispatch runs it as a top-level
+# workflow too. A caller's narrower grant still caps it.
 permissions:
   contents: read
 
@@ -159,14 +162,12 @@ jobs:
       - name: Clean runner disk
         uses: ./.github/actions/clean-runner-disk
 
-      # A fresh builder on a fresh runner has no layer cache, so the build
-      # installs the whole toolchain, as a bare runner would.
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
-
       - name: Start the timer
         run: echo "START=$(date +%s)" >>"$GITHUB_ENV"
 
+      # The default docker driver on a fresh runner has no layer cache, so the
+      # build installs the whole toolchain, as a bare runner would, straight
+      # into the daemon with no image export to time.
       - name: Install the toolchain
         uses: ./.github/actions/build-linux-image
         with:
@@ -201,6 +202,7 @@ jobs:
     needs: setup
     runs-on: ${{ matrix.runner }}
     strategy:
+      fail-fast: false
       matrix:
         runner: [ubuntu-26.04, windows-2025]
     steps:
@@ -240,7 +242,7 @@ jobs:
       - name: Start the timer
         run: echo "START=$(date +%s)" >>"$GITHUB_ENV"
 
-      # The runner ships JDK 21 and the Android SDK; only the Image JDK is selected.
+      # The runner ships the Android SDK and several JDKs; pick the one the image ships.
       - name: Select JDK 21
         if: matrix.image.name == 'flutter-android'
         run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >>"$GITHUB_ENV"
@@ -312,14 +314,19 @@ jobs:
           merge-multiple: true
           path: ${{ runner.temp }}/samples
 
-      # Rebuilding Visual Studio Build Tools takes 11-17 min per run, and every
-      # release build already installs the whole Windows toolchain cold.
+      # Reinstalling Visual Studio Build Tools takes 11-17 min per run, and every
+      # release build already does it cold, then creates and builds an app.
       - name: Read the bare Windows install from the release build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          mkdir -p "$RUNNER_TEMP/samples"
           run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --event push \
-            --branch "$VERSION" --limit 1 --json databaseId --jq '.[0].databaseId')
+            --branch "$VERSION" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$run_id" ]; then
+            echo "::warning::No release run for $VERSION."
+            exit 0
+          fi
           seconds=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" --jq '
             .jobs[] | select(.name | endswith("Build Windows image")) | .steps[]
             | select(.name == "Build image" and .conclusion == "success")
@@ -335,9 +342,15 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
         run: |
+          echo '{}' >"$RUNNER_TEMP/sizes.json"
           for name in $(jq -r '.images[].name' config/images.json); do
-            jq -n --arg name "$name" --argjson size "$(./script/image_size.sh "$OWNER/$name" "$VERSION")" '{($name): $size}'
-          done | jq -s add >"$RUNNER_TEMP/sizes.json"
+            if ! size=$(./script/image_size.sh "$OWNER/$name" "$VERSION"); then
+              echo "::warning::Could not read the size of $name:$VERSION."
+              continue
+            fi
+            jq --arg name "$name" --argjson size "$size" '.[$name] = $size' "$RUNNER_TEMP/sizes.json" >"$RUNNER_TEMP/sizes.tmp"
+            mv "$RUNNER_TEMP/sizes.tmp" "$RUNNER_TEMP/sizes.json"
+          done
 
       - name: Record the results
         env:

@@ -31,12 +31,12 @@ export const record = (previous, samples, sizes, version, runUrl) => {
       }]
     }),
   )
-  const baseline = previous?.version === version ? previous.previous : previous
+  const prior = previous?.version === version ? previous.previous : previous
   return {
     version,
     runUrl,
     images,
-    ...(baseline && { previous: { version: baseline.version, images: baseline.images } }),
+    ...(prior && { previous: { version: prior.version, images: prior.images } }),
   }
 }
 

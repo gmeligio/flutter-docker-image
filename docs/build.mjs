@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Code-generates readme.md and docs/dockerhub/<image>.md from
 // config/version.json (tool versions), config/images.json (the published
-// image set) and config/benchmark.json (time saved, when measured). Node standard library only (no dependencies). Run via
+// image set) and config/benchmark.json (time saved, once measured). Node standard library only (no dependencies). Run via
 // `mise run docs`; CI re-runs it and fails if the committed output drifts.
 //
 // readme.md is the GitHub README and covers the whole image set.
@@ -96,8 +96,9 @@ ${savingsTable(benchmark, imgs.map((image) => image.name))}
 * **Bare runner**: starts with no Flutter or toolchain, as a self-hosted runner or a GitLab, Gitea or Forgejo container job does.
 * **GitHub-hosted runner**: \`ubuntu-26.04\` or \`windows-2025\` with [\`subosito/flutter-action\`](https://github.com/subosito/flutter-action) and a warm cache. These runners already ship the Android SDK, a JDK and Visual Studio.
 * A host that already has the image cached also saves the pull.
+* flutter-windows on a bare runner is the release's own cold image build, not a median of 3: reinstalling Visual Studio Build Tools takes 11 to 17 minutes per run.
 
-Every release note lists the image sizes and time to first build of that release.`
+Every [release note](${ghUrl}/releases/latest) lists the image sizes and time to first build of that release.`
 
 const tracking = `Images track the Flutter **${channel}** channel and the current version is **${flutter}**.`
 
