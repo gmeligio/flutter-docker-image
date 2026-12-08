@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Code-generates readme.md and docs/dockerhub/<image>.md from
 // config/version.json (tool versions), config/images.json (the published
-// image set) and config/benchmark.json (time saved, once measured). Node standard library only (no dependencies). Run via
-// `mise run docs`; CI re-runs it and fails if the committed output drifts.
+// image set) and config/benchmark.json (time to first build, once measured).
+// Node standard library only (no dependencies). Run via `mise run docs`; CI
+// re-runs it and fails if the committed output drifts.
 //
 // readme.md is the GitHub README and covers the whole image set.
 // docs/dockerhub/<image>.md is the Docker Hub description of one image.

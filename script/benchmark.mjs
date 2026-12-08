@@ -3,7 +3,7 @@
 // renders it for readme.md, the Docker Hub descriptions and the release notes.
 //
 //   node script/benchmark.mjs record <samples-dir> <sizes.json> <version> <run-url>
-//   node script/benchmark.mjs notes <release-notes.md>
+//   node script/benchmark.mjs notes <release-notes.md >new-release-notes.md
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,7 +15,7 @@ const median = (values) => {
   return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2)
 }
 
-const medianOf = (runs, field) => median(runs.map((run) => run[field]).filter((value) => value != null))
+const medianOf = (runs, field) => median(runs.map((run) => run[field]))
 
 export const record = (previous, samples, sizes, version, runUrl) => {
   const names = [...new Set(samples.map((sample) => sample.image))].sort()
@@ -55,7 +55,7 @@ const saving = (image, baselineSeconds) => {
   return saved < 0 ? `${duration(-saved)} slower` : duration(saved)
 }
 
-const cell = (seconds) => (seconds == null ? '—' : duration(seconds))
+const cell = (value, format = duration) => (value == null ? '—' : format(value))
 
 export const savingsTable = (benchmark, names) =>
   [
@@ -76,14 +76,12 @@ const size = (bytes) => (bytes >= GiB ? `${(bytes / GiB).toFixed(1)} GiB` : `${M
 
 const signed = (delta, format) => (delta === 0 ? '=' : `${delta > 0 ? '+' : '-'}${format(Math.abs(delta))}`)
 
-const change = (image, before) => {
-  if (!before) return 'new'
-  const sizeDelta = image.sizeBytes == null || before.sizeBytes == null ? null : image.sizeBytes - before.sizeBytes
-  const now = firstBuildSeconds(image)
-  const then = firstBuildSeconds(before)
-  const timeDelta = now == null || then == null ? null : now - then
-  return [sizeDelta == null ? '—' : signed(sizeDelta, size), timeDelta == null ? '—' : signed(timeDelta, duration)].join(' · ')
-}
+const delta = (now, then, format) => (now == null || then == null ? '—' : signed(now - then, format))
+
+const change = (image, before) =>
+  before
+    ? `${delta(image.sizeBytes, before.sizeBytes, size)} · ${delta(firstBuildSeconds(image), firstBuildSeconds(before), duration)}`
+    : 'new'
 
 const START = '<!-- benchmark -->'
 const END = '<!-- /benchmark -->'
@@ -94,7 +92,7 @@ const notesSection = (benchmark) => {
   const header = ['Image', 'Compressed size', 'Time to first build', ...(previous ? [`Change from ${previous.version}`] : [])]
   const rows = Object.entries(benchmark.images).map(([name, image]) => [
     name,
-    image.sizeBytes == null ? '—' : size(image.sizeBytes),
+    cell(image.sizeBytes, size),
     cell(firstBuildSeconds(image)),
     ...(previous ? [change(image, previous.images[name])] : []),
   ])
@@ -118,9 +116,9 @@ export const releaseNotes = (notes, benchmark) => {
 
 const BENCHMARK = resolve(fileURLToPath(import.meta.url), '../../config/benchmark.json')
 
-export const readBenchmark = () => (existsSync(BENCHMARK) ? JSON.parse(readFileSync(BENCHMARK, 'utf8')) : undefined)
-
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
+
+export const readBenchmark = () => (existsSync(BENCHMARK) ? readJson(BENCHMARK) : undefined)
 
 const commands = {
   record: (samplesDir, sizesFile, version, runUrl) => {
@@ -130,13 +128,13 @@ const commands = {
     const benchmark = record(readBenchmark(), samples, readJson(sizesFile), version, runUrl)
     writeFileSync(BENCHMARK, `${JSON.stringify(benchmark, null, 2)}\n`)
   },
-  notes: (notesFile) => process.stdout.write(releaseNotes(readFileSync(notesFile, 'utf8'), readBenchmark())),
+  notes: () => process.stdout.write(releaseNotes(readFileSync(0, 'utf8'), readBenchmark())),
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [command, ...args] = process.argv.slice(2)
   if (!commands[command]) {
-    console.error('usage: benchmark.mjs record <samples-dir> <sizes.json> <version> <run-url> | notes <release-notes.md>')
+    console.error('usage: benchmark.mjs record <samples-dir> <sizes.json> <version> <run-url> | notes <release-notes.md')
     process.exit(2)
   }
   commands[command](...args)

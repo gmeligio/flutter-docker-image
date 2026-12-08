@@ -29,6 +29,7 @@ jobs:
     runs-on: ubuntu-26.04
     outputs:
       version: ${{ steps.version.outputs.version }}
+      java: ${{ steps.version.outputs.java }}
       images: ${{ steps.images.outputs.matrix }}
       bare: ${{ steps.bare.outputs.matrix }}
     steps:
@@ -43,9 +44,9 @@ jobs:
       - name: Validate version manifest
         uses: ./.github/actions/validate-version-manifest
 
-      - name: Read the Flutter version
+      - name: Read the Flutter and Java versions
         id: version
-        run: echo "version=$(jq -r .flutter.version config/version.json)" >>"$GITHUB_OUTPUT"
+        run: jq -r '"version=\(.flutter.version)", "java=\(.android.java.version)"' config/version.json >>"$GITHUB_OUTPUT"
 
       - name: Expand the image set
         id: images
@@ -53,7 +54,7 @@ jobs:
         with:
           label: images
           filter: >-
-            [.images[] | {name, buildCommand,
+            [.images[] | {name, target, buildCommand,
               runner: (if .dockerfile == "windows" then "windows-2025" else "ubuntu-26.04" end)}]
 
       # A bare Windows runner is measured from the release build instead, see `report`.
@@ -75,6 +76,8 @@ jobs:
         rep: [1, 2, 3]
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image.name }}:${{ needs.setup.outputs.version }}
+      NAME: ${{ matrix.image.name }}
+      REP: ${{ matrix.rep }}
       BUILD_COMMAND: ${{ matrix.image.buildCommand }}
     defaults:
       run:
@@ -110,15 +113,8 @@ jobs:
           else
             docker run --rm "$IMAGE" bash -c "flutter create app && cd app && $BUILD_COMMAND"
           fi
-          echo "BUILD_SECONDS=$(($(date +%s) - start))" >>"$GITHUB_ENV"
-
-      - name: Write the sample
-        env:
-          NAME: ${{ matrix.image.name }}
-          REP: ${{ matrix.rep }}
-        run: |
           mkdir -p sample
-          jq -n --arg image "$NAME" --argjson seconds "$BUILD_SECONDS" --argjson pull "$PULL_SECONDS" \
+          jq -n --arg image "$NAME" --argjson seconds "$(($(date +%s) - start))" --argjson pull "$PULL_SECONDS" \
             '{image: $image, kind: "image", seconds: $seconds, pullSeconds: $pull}' >"sample/image-$NAME-$REP.json"
 
       - name: Upload the sample
@@ -138,6 +134,8 @@ jobs:
         rep: [1, 2, 3]
     env:
       IMAGE: benchmark/${{ matrix.image.name }}:local
+      NAME: ${{ matrix.image.name }}
+      REP: ${{ matrix.rep }}
       BUILD_COMMAND: ${{ matrix.image.buildCommand }}
     steps:
       - name: Harden runner
@@ -179,15 +177,8 @@ jobs:
       - name: Build a new app
         run: |
           docker run --rm "$IMAGE" bash -c "flutter create app && cd app && $BUILD_COMMAND"
-          echo "SECONDS_TOTAL=$(($(date +%s) - START))" >>"$GITHUB_ENV"
-
-      - name: Write the sample
-        env:
-          NAME: ${{ matrix.image.name }}
-          REP: ${{ matrix.rep }}
-        run: |
           mkdir -p sample
-          jq -n --arg image "$NAME" --argjson seconds "$SECONDS_TOTAL" \
+          jq -n --arg image "$NAME" --argjson seconds "$(($(date +%s) - START))" \
             '{image: $image, kind: "bare", seconds: $seconds}' >"sample/bare-$NAME-$REP.json"
 
       - name: Upload the sample
@@ -229,6 +220,7 @@ jobs:
         rep: [1, 2, 3]
     env:
       NAME: ${{ matrix.image.name }}
+      REP: ${{ matrix.rep }}
       BUILD_COMMAND: ${{ matrix.image.buildCommand }}
     defaults:
       run:
@@ -243,12 +235,14 @@ jobs:
         run: echo "START=$(date +%s)" >>"$GITHUB_ENV"
 
       # The runner ships the Android SDK and several JDKs; pick the one the image ships.
-      - name: Select JDK 21
-        if: matrix.image.name == 'flutter-android'
-        run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >>"$GITHUB_ENV"
+      - name: Select the image's JDK
+        if: matrix.image.target == 'android'
+        env:
+          JAVA_HOME_VAR: JAVA_HOME_${{ needs.setup.outputs.java }}_X64
+        run: echo "JAVA_HOME=${!JAVA_HOME_VAR}" >>"$GITHUB_ENV"
 
       - name: Install the Linux desktop toolchain
-        if: matrix.image.name == 'flutter-linux'
+        if: matrix.image.target == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
@@ -265,14 +259,9 @@ jobs:
           flutter create app
           cd app
           $BUILD_COMMAND
-          echo "SECONDS_TOTAL=$(($(date +%s) - START))" >>"$GITHUB_ENV"
-
-      - name: Write the sample
-        env:
-          REP: ${{ matrix.rep }}
-        run: |
+          cd ..
           mkdir -p sample
-          jq -n --arg image "$NAME" --argjson seconds "$SECONDS_TOTAL" \
+          jq -n --arg image "$NAME" --argjson seconds "$(($(date +%s) - START))" \
             '{image: $image, kind: "hosted", seconds: $seconds}' >"sample/hosted-$NAME-$REP.json"
 
       - name: Upload the sample
@@ -342,15 +331,13 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
         run: |
-          echo '{}' >"$RUNNER_TEMP/sizes.json"
           for name in $(jq -r '.images[].name' config/images.json); do
-            if ! size=$(./script/image_size.sh "$OWNER/$name" "$VERSION"); then
-              echo "::warning::Could not read the size of $name:$VERSION."
-              continue
+            if size=$(./script/image_size.sh "$OWNER/$name" "$VERSION"); then
+              jq -n --arg name "$name" --argjson size "$size" '{($name): $size}'
+            else
+              echo "::warning::Could not read the size of $name:$VERSION." >&2
             fi
-            jq --arg name "$name" --argjson size "$size" '.[$name] = $size' "$RUNNER_TEMP/sizes.json" >"$RUNNER_TEMP/sizes.tmp"
-            mv "$RUNNER_TEMP/sizes.tmp" "$RUNNER_TEMP/sizes.json"
-          done
+          done | jq -s 'add // {}' >"$RUNNER_TEMP/sizes.json"
 
       - name: Record the results
         env:
@@ -363,9 +350,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$VERSION" --json body --jq .body >"$RUNNER_TEMP/notes.md"
-          node script/benchmark.mjs notes "$RUNNER_TEMP/notes.md" >"$RUNNER_TEMP/new-notes.md"
-          gh release edit "$VERSION" --notes-file "$RUNNER_TEMP/new-notes.md"
+          gh release view "$VERSION" --json body --jq .body |
+            node script/benchmark.mjs notes |
+            gh release edit "$VERSION" --notes-file -
 
       - name: Generate authentication token with GitHub App to trigger Actions
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
