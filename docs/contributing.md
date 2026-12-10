@@ -92,7 +92,7 @@ Every workflow MUST satisfy:
 3. **SHA-pinned actions** with a `# vX.Y.Z` comment, one SHA per action across all workflows.
 4. **GitHub App tokens, not PATs**, for cross-repo writes (use the `VERIFIED_COMMIT_*` secrets via `actions/create-github-app-token`).
 5. **`step-security/harden-runner` first step of every job**, `egress-policy: audit`. A job that only calls a reusable workflow is covered by the called workflow's job.
-6. **Top-level `permissions: contents: read`**, with broader scopes declared at the job that needs them. Reusable (`workflow_call`) workflows omit the block so the caller's grant flows through; each caller declares its scope.
+6. **Top-level `permissions: contents: read`**, with broader scopes declared at the job that needs them. Reusable (`workflow_call`) workflows follow the same rule, and each caller grants at least the scopes its called jobs declare.
 7. **Top-level `concurrency:` on push-triggered shared-state workflows** — `cancel-in-progress: false` for release-path, `true` for CI.
 
 `gx lint` enforces rules 1, 2, 3, 6 and 7 on every PR, configured in `.github/gx.toml`; review covers 4 and 5. A finding that is safe in context gets an `ignore` scoped to that workflow, with a comment saying why — never a global rule disable.
