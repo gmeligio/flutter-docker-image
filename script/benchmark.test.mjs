@@ -2,20 +2,50 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { record, releaseNotes, savingsTable } from './benchmark.mjs'
 
-const samples = [
-  { image: 'flutter-web', kind: 'image', seconds: 40, pullSeconds: 22 },
-  { image: 'flutter-web', kind: 'image', seconds: 34, pullSeconds: 20 },
-  { image: 'flutter-web', kind: 'image', seconds: 36, pullSeconds: 30 },
-  { image: 'flutter-web', kind: 'bare', seconds: 90 },
-  { image: 'flutter-web', kind: 'bare', seconds: 80 },
-  { image: 'flutter-web', kind: 'bare', seconds: 85 },
-  { image: 'flutter-web', kind: 'hosted', seconds: 70 },
-  { image: 'flutter-web', kind: 'hosted', seconds: 61 },
-  { image: 'flutter-web', kind: 'hosted', seconds: 66 },
+const at = (seconds) => new Date(Date.UTC(2026, 11, 10, 12, 0, seconds)).toISOString().replace('.000', '')
+
+const job = (name, steps, conclusion = 'success') => ({
+  name,
+  conclusion,
+  steps: steps.map(([stepName, start, end, stepConclusion = 'success']) => ({
+    name: stepName,
+    conclusion: stepConclusion,
+    started_at: at(start),
+    completed_at: at(end),
+  })),
+})
+
+const imageJob = (rep, pull, build) =>
+  job(`Benchmark / Image flutter-web (${rep})`, [
+    ['Clean runner disk', 0, 100],
+    ['Pull the image', 100, 100 + pull],
+    ['Build a new app', 100 + pull, 100 + pull + build],
+  ])
+
+const bareJob = (rep, seconds) =>
+  job(`Bare runner flutter-web (${rep})`, [
+    ['Clean runner disk', 0, 100],
+    ['Install the toolchain', 100, 100 + seconds - 30],
+    ['Build a new app', 100 + seconds - 30, 100 + seconds],
+  ])
+
+const hostedJob = (rep, seconds) =>
+  job(`GitHub-hosted flutter-web (${rep})`, [
+    ['Harden runner', 0, 5],
+    ["Select the image's JDK", 5, 5, 'skipped'],
+    ['Install Flutter', 5, 5 + seconds - 30],
+    ['Build a new app', 5 + seconds - 30, 5 + seconds],
+  ])
+
+const jobs = [
+  imageJob(1, 22, 40), imageJob(2, 20, 34), imageJob(3, 30, 36),
+  bareJob(1, 90), bareJob(2, 80), bareJob(3, 85),
+  hostedJob(1, 70), hostedJob(2, 61), hostedJob(3, 66),
+  job('Image flutter-web (4)', [['Pull the image', 0, 1], ['Build a new app', 1, 2]], 'failure'),
 ]
 
-test('record keeps the median of each kind of run per image', () => {
-  const benchmark = record(undefined, samples, { 'flutter-web': 616562688 }, '3.50.2', 'https://run/1')
+test('record keeps the median time of each kind of job per image, from setup to the first build', () => {
+  const benchmark = record(undefined, jobs, { 'flutter-web': 616562688 }, '3.50.2', 'https://run/1')
   assert.deepEqual(benchmark, {
     version: '3.50.2',
     runUrl: 'https://run/1',
@@ -25,10 +55,16 @@ test('record keeps the median of each kind of run per image', () => {
   })
 })
 
+test('record takes the bare runner time for flutter-windows from the release build of the image', () => {
+  const release = job('Release Windows / Build Windows image', [['Clean runner disk', 0, 300], ['Build image', 300, 2326]])
+  const benchmark = record(undefined, [release], {}, '3.50.2', 'https://run/1')
+  assert.equal(benchmark.images['flutter-windows'].bareSeconds, 2026)
+})
+
 test('record keeps the previous release to compare against, also when a release is benchmarked again', () => {
-  const older = record(undefined, samples, {}, '3.50.1', 'https://run/0')
-  const first = record(older, samples, {}, '3.50.2', 'https://run/1')
-  const rerun = record(first, samples, {}, '3.50.2', 'https://run/2')
+  const older = record(undefined, jobs, {}, '3.50.1', 'https://run/0')
+  const first = record(older, jobs, {}, '3.50.2', 'https://run/1')
+  const rerun = record(first, jobs, {}, '3.50.2', 'https://run/2')
   assert.equal(first.previous.version, '3.50.1')
   assert.equal(rerun.previous.version, '3.50.1')
   assert.equal(rerun.previous.previous, undefined)

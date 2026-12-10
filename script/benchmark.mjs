@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Turns the benchmark workflow's timed runs into config/benchmark.json, and
-// renders it for readme.md, the Docker Hub descriptions and the release notes.
+// Turns the benchmark and release jobs' step timings (GitHub jobs API) into
+// config/benchmark.json, and renders it for readme.md, the Docker Hub
+// descriptions and the release notes.
 //
-//   node script/benchmark.mjs record <samples-dir> <sizes.json> <version> <run-url>
+//   node script/benchmark.mjs record <jobs.json> <sizes.json> <version> <run-url>
 //   node script/benchmark.mjs notes <release-notes.md >new-release-notes.md
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const median = (values) => {
@@ -15,9 +16,52 @@ const median = (values) => {
   return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2)
 }
 
-const medianOf = (runs, field) => median(runs.map((run) => run[field]))
+const BUILD = 'Build a new app'
 
-export const record = (previous, samples, sizes, version, runUrl) => {
+// Each kind of job times from its first setup step to the end of its build step.
+const KINDS = [
+  { kind: 'image', pattern: /^Image (\S+) \(\d+\)$/, setup: [BUILD], build: BUILD, pull: 'Pull the image' },
+  { kind: 'bare', pattern: /^Bare runner (\S+) \(\d+\)$/, setup: ['Install the toolchain'], build: BUILD },
+  {
+    kind: 'hosted',
+    pattern: /^GitHub-hosted (\S+) \(\d+\)$/,
+    setup: ["Select the image's JDK", 'Install the Linux desktop toolchain', 'Install Flutter'],
+    build: BUILD,
+  },
+  // Reinstalling Visual Studio Build Tools per run takes 11-17 min, and every
+  // release build of the image already does it cold, then builds an app.
+  { kind: 'bare', pattern: /^Build Windows image$/, image: 'flutter-windows', setup: ['Build image'], build: 'Build image' },
+]
+
+const epoch = (iso) => Date.parse(iso) / 1000
+
+const span = (job, setup, build) => {
+  const ran = job.steps.filter((step) => step.conclusion === 'success')
+  const starts = ran.filter((step) => setup.includes(step.name)).map((step) => epoch(step.started_at))
+  const end = ran.find((step) => step.name === build)
+  return starts.length && end ? epoch(end.completed_at) - Math.min(...starts) : null
+}
+
+const samplesFrom = (jobs) =>
+  jobs
+    .filter((job) => job.conclusion === 'success')
+    .flatMap((job) => {
+      const name = job.name.split(' / ').at(-1)
+      const kind = KINDS.find(({ pattern }) => pattern.test(name))
+      if (!kind) return []
+      return [{
+        image: kind.image ?? name.match(kind.pattern)[1],
+        kind: kind.kind,
+        seconds: span(job, kind.setup, kind.build),
+        pullSeconds: kind.pull ? span(job, [kind.pull], kind.pull) : null,
+      }]
+    })
+    .filter((sample) => sample.seconds != null)
+
+const medianOf = (runs, field) => median(runs.map((run) => run[field]).filter((value) => value != null))
+
+export const record = (previous, jobs, sizes, version, runUrl) => {
+  const samples = samplesFrom(jobs)
   const names = [...new Set(samples.map((sample) => sample.image))].sort()
   const images = Object.fromEntries(
     names.map((name) => {
@@ -121,11 +165,8 @@ const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 export const readBenchmark = () => (existsSync(BENCHMARK) ? readJson(BENCHMARK) : undefined)
 
 const commands = {
-  record: (samplesDir, sizesFile, version, runUrl) => {
-    const samples = readdirSync(samplesDir)
-      .filter((file) => file.endsWith('.json'))
-      .map((file) => readJson(join(samplesDir, file)))
-    const benchmark = record(readBenchmark(), samples, readJson(sizesFile), version, runUrl)
+  record: (jobsFile, sizesFile, version, runUrl) => {
+    const benchmark = record(readBenchmark(), readJson(jobsFile), readJson(sizesFile), version, runUrl)
     writeFileSync(BENCHMARK, `${JSON.stringify(benchmark, null, 2)}\n`)
   },
   notes: () => process.stdout.write(releaseNotes(readFileSync(0, 'utf8'), readBenchmark())),
@@ -134,7 +175,7 @@ const commands = {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [command, ...args] = process.argv.slice(2)
   if (!commands[command]) {
-    console.error('usage: benchmark.mjs record <samples-dir> <sizes.json> <version> <run-url> | notes <release-notes.md')
+    console.error('usage: benchmark.mjs record <jobs.json> <sizes.json> <version> <run-url> | notes <release-notes.md')
     process.exit(2)
   }
   commands[command](...args)

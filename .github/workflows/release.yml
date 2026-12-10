@@ -395,7 +395,7 @@ jobs:
     # benchmark cannot hold the release back.
     needs: create-github-release
     permissions:
-      actions: read
+      actions: write
       contents: write
     uses: ./.github/workflows/benchmark.yml
     secrets:

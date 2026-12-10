@@ -76,12 +76,11 @@ jobs:
         rep: [1, 2, 3]
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image.name }}:${{ needs.setup.outputs.version }}
-      NAME: ${{ matrix.image.name }}
-      REP: ${{ matrix.rep }}
       BUILD_COMMAND: ${{ matrix.image.buildCommand }}
     defaults:
       run:
         shell: bash
+    # `report` reads these steps' timings by name.
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
@@ -99,29 +98,16 @@ jobs:
         uses: ./.github/actions/start-docker-windows
 
       - name: Pull the image
-        run: |
-          start=$(date +%s)
-          docker pull "$IMAGE"
-          echo "PULL_SECONDS=$(($(date +%s) - start))" >>"$GITHUB_ENV"
+        run: docker pull "$IMAGE"
 
       - name: Build a new app
         run: |
-          start=$(date +%s)
           if [ "$RUNNER_OS" = Windows ]; then
             docker run --rm --entrypoint powershell "$IMAGE" -Command \
               "flutter create app; if (\$LASTEXITCODE) { exit \$LASTEXITCODE }; cd app; $BUILD_COMMAND; exit \$LASTEXITCODE"
           else
             docker run --rm "$IMAGE" bash -c "flutter create app && cd app && $BUILD_COMMAND"
           fi
-          mkdir -p sample
-          jq -n --arg image "$NAME" --argjson seconds "$(($(date +%s) - start))" --argjson pull "$PULL_SECONDS" \
-            '{image: $image, kind: "image", seconds: $seconds, pullSeconds: $pull}' >"sample/image-$NAME-$REP.json"
-
-      - name: Upload the sample
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
-        with:
-          name: sample-image-${{ matrix.image.name }}-${{ matrix.rep }}
-          path: sample/
 
   bare:
     name: Bare runner ${{ matrix.image.name }} (${{ matrix.rep }})
@@ -134,9 +120,8 @@ jobs:
         rep: [1, 2, 3]
     env:
       IMAGE: benchmark/${{ matrix.image.name }}:local
-      NAME: ${{ matrix.image.name }}
-      REP: ${{ matrix.rep }}
       BUILD_COMMAND: ${{ matrix.image.buildCommand }}
+    # `report` reads these steps' timings by name.
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
@@ -160,9 +145,6 @@ jobs:
       - name: Clean runner disk
         uses: ./.github/actions/clean-runner-disk
 
-      - name: Start the timer
-        run: echo "START=$(date +%s)" >>"$GITHUB_ENV"
-
       # The default docker driver on a fresh runner has no layer cache, so the
       # build installs the whole toolchain, as a bare runner would, straight
       # into the daemon with no image export to time.
@@ -175,17 +157,7 @@ jobs:
           load: 'true'
 
       - name: Build a new app
-        run: |
-          docker run --rm "$IMAGE" bash -c "flutter create app && cd app && $BUILD_COMMAND"
-          mkdir -p sample
-          jq -n --arg image "$NAME" --argjson seconds "$(($(date +%s) - START))" \
-            '{image: $image, kind: "bare", seconds: $seconds}' >"sample/bare-$NAME-$REP.json"
-
-      - name: Upload the sample
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
-        with:
-          name: sample-bare-${{ matrix.image.name }}-${{ matrix.rep }}
-          path: sample/
+        run: docker run --rm "$IMAGE" bash -c "flutter create app && cd app && $BUILD_COMMAND"
 
   # Fills flutter-action's cache, so the hosted baseline is measured at its best.
   warm:
@@ -219,20 +191,16 @@ jobs:
         image: ${{ fromJSON(needs.setup.outputs.images) }}
         rep: [1, 2, 3]
     env:
-      NAME: ${{ matrix.image.name }}
-      REP: ${{ matrix.rep }}
       BUILD_COMMAND: ${{ matrix.image.buildCommand }}
     defaults:
       run:
         shell: bash
+    # `report` reads these steps' timings by name.
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
         with:
           egress-policy: audit
-
-      - name: Start the timer
-        run: echo "START=$(date +%s)" >>"$GITHUB_ENV"
 
       # The runner ships the Android SDK and several JDKs; pick the one the image ships.
       - name: Select the image's JDK
@@ -259,16 +227,28 @@ jobs:
           flutter create app
           cd app
           $BUILD_COMMAND
-          cd ..
-          mkdir -p sample
-          jq -n --arg image "$NAME" --argjson seconds "$(($(date +%s) - START))" \
-            '{image: $image, kind: "hosted", seconds: $seconds}' >"sample/hosted-$NAME-$REP.json"
 
-      - name: Upload the sample
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+  # flutter-action's SDK caches would evict the image build caches that CI and
+  # release builds rely on from the repository's 10 GB cache.
+  delete-caches:
+    name: Delete the flutter-action caches
+    needs: [warm, hosted]
+    if: ${{ always() }}
+    permissions:
+      actions: write
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
         with:
-          name: sample-hosted-${{ matrix.image.name }}-${{ matrix.rep }}
-          path: sample/
+          egress-policy: audit
+
+      - name: Delete the caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF" --key flutter- --limit 100 --json id --jq '.[].id' |
+            xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY"
 
   report:
     name: Record the results
@@ -296,36 +276,21 @@ jobs:
       - name: Setup mise tools
         uses: ./.github/actions/setup-mise
 
-      - name: Download the samples
-        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
-        with:
-          pattern: sample-*
-          merge-multiple: true
-          path: ${{ runner.temp }}/samples
-
-      # Reinstalling Visual Studio Build Tools takes 11-17 min per run, and every
-      # release build already does it cold, then creates and builds an app.
-      - name: Read the bare Windows install from the release build
+      # The release run holds the bare flutter-windows time, see script/benchmark.mjs.
+      # Called from release.yml, it is this run.
+      - name: Read the job timings
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p "$RUNNER_TEMP/samples"
-          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --event push \
+          release_run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --event push \
             --branch "$VERSION" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [ -z "$run_id" ]; then
-            echo "::warning::No release run for $VERSION."
-            exit 0
+          runs=("$GITHUB_RUN_ID")
+          if [ -n "$release_run" ] && [ "$release_run" != "$GITHUB_RUN_ID" ]; then
+            runs+=("$release_run")
           fi
-          seconds=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" --jq '
-            .jobs[] | select(.name | endswith("Build Windows image")) | .steps[]
-            | select(.name == "Build image" and .conclusion == "success")
-            | (.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)')
-          if [ -n "$seconds" ]; then
-            jq -n --argjson seconds "$seconds" '{image: "flutter-windows", kind: "bare", seconds: $seconds}' \
-              >"$RUNNER_TEMP/samples/bare-flutter-windows.json"
-          else
-            echo "::warning::No successful Windows image build in release run $run_id."
-          fi
+          for run in "${runs[@]}"; do
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[]'
+          done | jq -s . >"$RUNNER_TEMP/jobs.json"
 
       - name: Read the compressed image sizes
         env:
@@ -343,7 +308,7 @@ jobs:
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          node script/benchmark.mjs record "$RUNNER_TEMP/samples" "$RUNNER_TEMP/sizes.json" "$VERSION" "$RUN_URL"
+          node script/benchmark.mjs record "$RUNNER_TEMP/jobs.json" "$RUNNER_TEMP/sizes.json" "$VERSION" "$RUN_URL"
           mise run docs
 
       - name: Append the results to the release notes
