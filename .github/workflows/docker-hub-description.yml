@@ -1,0 +1,73 @@
+name: Docker Hub description
+
+# Docker Hub mirrors main, like the README: a docs change shows up on merge
+# instead of waiting for the next release.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - docs/dockerhub/**
+      - config/images.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  setup:
+    name: Read the image set
+    runs-on: ubuntu-26.04
+    outputs:
+      descriptions: ${{ steps.descriptions.outputs.matrix }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+
+      - name: Validate version manifest
+        uses: ./.github/actions/validate-version-manifest
+
+      - name: Expand the image set with descriptions
+        id: descriptions
+        uses: ./.github/actions/image-matrix
+        with:
+          label: descriptions
+          filter: '[.images[] | {name, shortDescription}]'
+
+  update:
+    name: Update Docker Hub description (${{ matrix.name }})
+    needs: setup
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.setup.outputs.descriptions) }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+
+      - name: Update Docker Hub description
+        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
+        with:
+          username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_TOKEN }}
+          repository: ${{ github.repository_owner }}/${{ matrix.name }}
+          # Per image, not the repo-wide description: the action PATCHes this on
+          # every call, so a shared value would overwrite flutter-windows's more
+          # specific one.
+          short-description: ${{ matrix.shortDescription }}
+          readme-filepath: docs/dockerhub/${{ matrix.name }}.md

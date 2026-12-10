@@ -7,3 +7,14 @@ The storage of the images starts to cost after 50 GB and increases with every pu
 ## Why there is no dynamic tag like `latest`?
 
 There is no `latest` Docker tag on purpose. You need to specify the version of the image you want to use. The reason for that is that `latest` can cause unexpected behavior when rerunning a past CI job that was expected to use the old build of the `latest` tag. There are multiple articles explaining more about this reasoning like [What's Wrong With The Docker :latest Tag?](https://vsupalov.com/docker-latest-tag/) and [The misunderstood Docker tag: latest](https://medium.com/@mccode/the-misunderstood-docker-tag-latest-af3babfd6375).
+
+## How do I get the SBOM of an image?
+
+Linux images carry an Image SBOM attached in the registries, next to their build provenance. Images released before it was enabled, and the Windows image ([#661](https://github.com/gmeligio/flutter-docker-image/issues/661)), have none. Docker Scout uses it automatically. To read it, with `<image>` being `flutter-linux`, `flutter-android` or `flutter-web`:
+
+```sh
+docker scout sbom registry://gmeligio/<image>:<version>  # needs a Docker Hub login
+docker buildx imagetools inspect gmeligio/<image>:<version> --format '{{ json .SBOM.SPDX }}'
+```
+
+It lists the Debian packages and what is detected by language (Java archives, Ruby gems, Python packages), but not the Flutter SDK, Android SDK components or NDK as products. trivy skips its Debian packages when given the SPDX file, so scan the image itself with trivy.
