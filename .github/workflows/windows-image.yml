@@ -73,29 +73,9 @@ jobs:
         if: steps.published.outputs.published != 'true'
         uses: ./.github/actions/clean-runner-disk
 
-      # Workaround for actions/runner-images#13729: the Docker service does not
-      # always auto-start on windows-2025 runners. Start it and wait for the
-      # daemon before `docker build`.
-      - name: Ensure Docker daemon is running
+      - name: Start Docker
         if: steps.published.outputs.published != 'true'
-        shell: powershell
-        run: |
-          $svc = Get-Service docker -ErrorAction SilentlyContinue
-          if (-not $svc) {
-            Write-Error "docker service not found on runner"
-            exit 1
-          }
-          if ($svc.Status -ne 'Running') {
-            Write-Host "docker service status: $($svc.Status); starting..."
-            Start-Service docker
-          }
-          for ($i = 0; $i -lt 30; $i++) {
-            docker version --format '{{.Server.Version}}' 2>$null
-            if ($LASTEXITCODE -eq 0) { exit 0 }
-            Start-Sleep -Seconds 2
-          }
-          Write-Error "docker daemon did not become ready within 60s"
-          exit 1
+        uses: ./.github/actions/start-docker-windows
 
       - name: Load image metadata
         if: steps.published.outputs.published != 'true'
@@ -135,6 +115,7 @@ jobs:
           password: ${{ secrets.QUAY_ROBOT_TOKEN }}
 
       # Buildx is unsupported for Windows containers, so use plain `docker build`.
+      # benchmark.yml reads this job's and step's timing by name.
       - name: Build image
         if: steps.published.outputs.published != 'true'
         shell: powershell

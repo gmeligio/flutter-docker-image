@@ -1,0 +1,351 @@
+name: Benchmark
+
+# Measures the time to first build of each published image against two
+# baselines that install Flutter themselves: a bare runner and a GitHub-hosted
+# runner with flutter-action. Records the medians in config/benchmark.json
+# through an auto-merge PR, and appends image size and time to first build to
+# the release notes.
+#
+# release.yml calls it once the GitHub release exists. To benchmark a release
+# again, dispatch it on that release's tag, or on main while main still matches
+# the latest release.
+on:
+  workflow_call:
+    secrets:
+      VERIFIED_COMMIT_CLIENT_ID:
+        required: true
+      VERIFIED_COMMIT_KEY:
+        required: true
+  workflow_dispatch:
+
+# Declared despite workflow_call: workflow_dispatch runs it as a top-level
+# workflow too. A caller's narrower grant still caps it.
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    name: Read the image set to benchmark
+    runs-on: ubuntu-26.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      java: ${{ steps.version.outputs.java }}
+      images: ${{ steps.images.outputs.matrix }}
+      bare: ${{ steps.bare.outputs.matrix }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+
+      - name: Validate version manifest
+        uses: ./.github/actions/validate-version-manifest
+
+      - name: Read the Flutter and Java versions
+        id: version
+        run: jq -r '"version=\(.flutter.version)", "java=\(.android.java.version)"' config/version.json >>"$GITHUB_OUTPUT"
+
+      - name: Expand the image set
+        id: images
+        uses: ./.github/actions/image-matrix
+        with:
+          label: images
+          filter: >-
+            [.images[] | {name, target, buildCommand,
+              runner: (if .dockerfile == "windows" then "windows-2025" else "ubuntu-26.04" end)}]
+
+      # A bare Windows runner is measured from the release build instead, see `report`.
+      - name: Expand the android.Dockerfile image set
+        id: bare
+        uses: ./.github/actions/image-matrix
+        with:
+          label: bare
+          filter: '[.images[] | select(.dockerfile == "android") | {name, target, buildCommand}]'
+
+  image:
+    name: Image ${{ matrix.image.name }} (${{ matrix.rep }})
+    needs: setup
+    runs-on: ${{ matrix.image.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.setup.outputs.images) }}
+        rep: [1, 2, 3]
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image.name }}:${{ needs.setup.outputs.version }}
+      BUILD_COMMAND: ${{ matrix.image.buildCommand }}
+    defaults:
+      run:
+        shell: bash
+    # `report` reads these steps' timings by name.
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+
+      - name: Clean runner disk
+        uses: ./.github/actions/clean-runner-disk
+
+      - name: Start Docker
+        if: runner.os == 'Windows'
+        uses: ./.github/actions/start-docker-windows
+
+      - name: Pull the image
+        run: docker pull "$IMAGE"
+
+      - name: Build a new app
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            docker run --rm --entrypoint powershell "$IMAGE" -Command \
+              "flutter create app; if (\$LASTEXITCODE) { exit \$LASTEXITCODE }; cd app; $BUILD_COMMAND; exit \$LASTEXITCODE"
+          else
+            docker run --rm "$IMAGE" bash -c "flutter create app && cd app && $BUILD_COMMAND"
+          fi
+
+  bare:
+    name: Bare runner ${{ matrix.image.name }} (${{ matrix.rep }})
+    needs: setup
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.setup.outputs.bare) }}
+        rep: [1, 2, 3]
+    env:
+      IMAGE: benchmark/${{ matrix.image.name }}:local
+      BUILD_COMMAND: ${{ matrix.image.buildCommand }}
+    # `report` reads these steps' timings by name.
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+
+      - name: Read environment variables from the version manifest
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+          IMAGE_REPOSITORY_NAME: ${{ matrix.image.name }}
+          VERSION_MANIFEST: config/version.json
+        with:
+          script: |
+            const script = require('./script/setEnvironmentVariables.js')
+            return await script({ core })
+
+      - name: Clean runner disk
+        uses: ./.github/actions/clean-runner-disk
+
+      # The default docker driver on a fresh runner has no layer cache, so the
+      # build installs the whole toolchain, as a bare runner would, straight
+      # into the daemon with no image export to time.
+      - name: Install the toolchain
+        uses: ./.github/actions/build-linux-image
+        with:
+          target: ${{ matrix.image.target }}
+          tags: ${{ env.IMAGE }}
+          labels: ''
+          load: 'true'
+
+      - name: Build a new app
+        run: docker run --rm "$IMAGE" bash -c "flutter create app && cd app && $BUILD_COMMAND"
+
+  # Fills flutter-action's cache, so the hosted baseline is measured at its best.
+  warm:
+    name: Warm the flutter-action cache (${{ matrix.runner }})
+    needs: setup
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-26.04, windows-2025]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ needs.setup.outputs.version }}
+          channel: stable
+          cache: true
+
+  hosted:
+    name: GitHub-hosted ${{ matrix.image.name }} (${{ matrix.rep }})
+    needs: [setup, warm]
+    runs-on: ${{ matrix.image.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.setup.outputs.images) }}
+        rep: [1, 2, 3]
+    env:
+      BUILD_COMMAND: ${{ matrix.image.buildCommand }}
+    defaults:
+      run:
+        shell: bash
+    # `report` reads these steps' timings by name.
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
+      # The runner ships the Android SDK and several JDKs; pick the one the image ships.
+      - name: Select the image's JDK
+        if: matrix.image.target == 'android'
+        env:
+          JAVA_HOME_VAR: JAVA_HOME_${{ needs.setup.outputs.java }}_X64
+        run: echo "JAVA_HOME=${!JAVA_HOME_VAR}" >>"$GITHUB_ENV"
+
+      - name: Install the Linux desktop toolchain
+        if: matrix.image.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ needs.setup.outputs.version }}
+          channel: stable
+          cache: true
+
+      - name: Build a new app
+        run: |
+          flutter create app
+          cd app
+          $BUILD_COMMAND
+
+  # flutter-action's SDK caches would evict the image build caches that CI and
+  # release builds rely on from the repository's 10 GB cache.
+  delete-caches:
+    name: Delete the flutter-action caches
+    needs: [warm, hosted]
+    if: ${{ always() }}
+    permissions:
+      actions: write
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
+      - name: Delete the caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF" --key flutter- --limit 100 --json id --jq '.[].id' |
+            xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY"
+
+  report:
+    name: Record the results
+    needs: [setup, image, bare, hosted]
+    # A failed sample leaves a gap in the table, not a missing report.
+    if: ${{ needs.setup.result == 'success' && !cancelled() }}
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-26.04
+    env:
+      VERSION: ${{ needs.setup.outputs.version }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: audit
+
+      # main, not the tag: the PR targets main and compares with its last results.
+      - name: Checkout repository
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Setup mise tools
+        uses: ./.github/actions/setup-mise
+
+      # The release run holds the bare flutter-windows time, see script/benchmark.mjs.
+      # Only its Windows build: a dispatched rerun must not count the release's own benchmark jobs.
+      - name: Read the job timings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release_run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --event push \
+            --branch "$VERSION" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          jobs() { gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$1/jobs?per_page=100" --jq "$2"; }
+          {
+            jobs "$GITHUB_RUN_ID" '.jobs[]'
+            if [ -n "$release_run" ] && [ "$release_run" != "$GITHUB_RUN_ID" ]; then
+              jobs "$release_run" '.jobs[] | select(.name | endswith("Build Windows image"))'
+            fi
+          } | jq -s . >"$RUNNER_TEMP/jobs.json"
+
+      - name: Read the compressed image sizes
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          for name in $(jq -r '.images[].name' config/images.json); do
+            if size=$(./script/image_size.sh "$OWNER/$name" "$VERSION"); then
+              jq -n --arg name "$name" --argjson size "$size" '{($name): $size}'
+            else
+              echo "::warning::Could not read the size of $name:$VERSION." >&2
+            fi
+          done | jq -s 'add // {}' >"$RUNNER_TEMP/sizes.json"
+
+      - name: Record the results
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node script/benchmark.mjs record "$RUNNER_TEMP/jobs.json" "$RUNNER_TEMP/sizes.json" "$VERSION" "$RUN_URL"
+          mise run docs
+
+      - name: Append the results to the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$VERSION" --json body --jq .body |
+            node script/benchmark.mjs notes |
+            gh release edit "$VERSION" --notes-file -
+
+      - name: Generate authentication token with GitHub App to trigger Actions
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        id: app-token
+        with:
+          client-id: ${{ secrets.VERIFIED_COMMIT_CLIENT_ID }}
+          private-key: ${{ secrets.VERIFIED_COMMIT_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          owner: ${{ github.repository_owner }}
+
+      - name: Create pull request
+        uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7.0.11
+        id: create_pr
+        with:
+          commit-message: 'docs(benchmark): record time to first build for ${{ env.VERSION }}'
+          branch: benchmark/${{ env.VERSION }}
+          sign-commits: true
+          title: 'docs(benchmark): record time to first build for ${{ env.VERSION }}'
+          body: Automated results of [the benchmark run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Enable auto-merge on the pull request
+        if: steps.create_pr.outputs.pull-request-number != ''
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          PR_NUMBER: ${{ steps.create_pr.outputs.pull-request-number }}
+        with:
+          github-token: ${{ steps.app-token.outputs.token }}
+          script: |
+            const script = require('./script/enableAutoMerge.js')
+            await script({ core, context, github })

@@ -32,6 +32,18 @@ _Avoid_: Precached, prebaked, offline image
 A package an app declares and fetches at build time, outside the image's **Bundled toolchain**.
 _Avoid_: Precached package
 
+**Time to first build**:
+Wall time from when a CI job starts setting up Flutter until its first `flutter build` of a new app finishes: pulling the image or installing the toolchain, then creating and building the app.
+_Avoid_: Setup time, speedup
+
+**Bare runner**:
+A CI runner that starts with no Flutter or platform toolchain, so a job without an image installs all of it.
+_Avoid_: Clean runner, vanilla runner
+
+**Baseline**:
+A CI job that installs Flutter and its toolchain itself instead of using an image; what the images are compared against.
+_Avoid_: Control, vanilla build
+
 **Republish**:
 Producing a **Published image** for chosen images of the **Image Set** at a version that already has a **Release**, without creating a GitHub release.
 _Avoid_: Re-release, re-tag, rebuild

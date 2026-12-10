@@ -12,6 +12,8 @@ on:
       - docs/examples.cue
       - config/version.json
       - config/images.json
+      - config/benchmark.json
+      - script/benchmark*.mjs
       - mise.toml
       - mise.lock
   workflow_dispatch:
@@ -58,6 +60,9 @@ jobs:
 
       - name: Setup mise tools
         uses: ./.github/actions/setup-mise
+
+      - name: Run script tests
+        run: node --test script/
 
       - name: Regenerate documentation
         run: mise run docs
