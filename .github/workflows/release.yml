@@ -34,7 +34,6 @@ jobs:
       version: ${{ steps.select.outputs.version }}
       has_windows: ${{ steps.select.outputs.has_windows }}
       names: ${{ steps.names.outputs.matrix }}
-      descriptions: ${{ steps.descriptions.outputs.matrix }}
       linux: ${{ steps.linux.outputs.matrix }}
       scout: ${{ steps.scout.outputs.matrix }}
     env:
@@ -66,14 +65,6 @@ jobs:
           label: names
           manifest: ${{ env.SELECTED_MANIFEST }}
           filter: '[.images[] | {name}]'
-
-      - name: Expand the image set with descriptions
-        id: descriptions
-        uses: ./.github/actions/image-matrix
-        with:
-          label: descriptions
-          manifest: ${{ env.SELECTED_MANIFEST }}
-          filter: '[.images[] | {name, shortDescription}]'
 
       - name: Expand the android.Dockerfile image set
         id: linux
@@ -244,59 +235,6 @@ jobs:
           for registry in docker.io ghcr.io quay.io; do
             ./script/verify_published_image.sh "$registry" "$OWNER/$IMAGE" "$TAG"
           done
-
-  update-description:
-    name: Update Docker Hub description (${{ matrix.name }})
-    runs-on: ubuntu-26.04
-    # Both release jobs, so a description is never synced for an image whose
-    # build failed. Depending on release-linux alone made the Windows leg's
-    # outcome invisible here.
-    needs: [setup, release-linux, release-windows]
-    # !cancelled() (not default success()) so one image's release failure does
-    # not skip the others' description sync. Scoped to push: a republish changes
-    # no image's description.
-    if: ${{ github.event_name == 'push' && needs.setup.result == 'success' && !cancelled() }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.setup.outputs.descriptions) }}
-    env:
-      IMAGE_REPOSITORY_NAME: ${{ matrix.name }}
-      VERSION_MANIFEST: config/version.json
-    steps:
-      - name: Harden runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
-        with:
-          egress-policy: audit
-
-      - name: Checkout repository
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
-
-      - name: Validate version manifest
-        uses: ./.github/actions/validate-version-manifest
-
-      - name: Read environment variables from the version manifest
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
-        env:
-          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
-          IMAGE_REPOSITORY_NAME: ${{ env.IMAGE_REPOSITORY_NAME }}
-          VERSION_MANIFEST: ${{ env.VERSION_MANIFEST }}
-        with:
-          script: |
-            const script = require('./script/setEnvironmentVariables.js')
-            return await script({ core })
-
-      - name: Update Docker Hub description
-        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
-        with:
-          username: ${{ secrets.DOCKER_HUB_USERNAME }}
-          password: ${{ secrets.DOCKER_HUB_TOKEN }}
-          repository: ${{ env.IMAGE_REPOSITORY_PATH }}
-          # Per image, not the repo-wide description: the action PATCHes this on
-          # every call, so a shared value would overwrite flutter-windows's more
-          # specific one.
-          short-description: ${{ matrix.shortDescription }}
-          readme-filepath: docs/dockerhub/${{ matrix.name }}.md
 
   record-image:
     name: Record image in Scout (${{ matrix.name }})
