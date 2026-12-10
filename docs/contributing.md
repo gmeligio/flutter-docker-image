@@ -83,6 +83,8 @@ Adding a new action looks like adding a single line under `[actions]` in `.githu
 
 The `lint` job in `.github/workflows/tidy.yml` fails any pull request that introduces an unpinned `uses:` reference or a lock that disagrees with the workflows. The sibling `fix` job runs `gx tidy` and pushes a fixup commit on PRs from this repository if the lock is stale (forks must run `gx tidy` locally).
 
+The repository's Actions cache sits near its 10 GB limit, and GitHub evicts the least recently used entries first, so a new cache pushes out the image build caches that CI and releases rely on. A workflow that creates caches deletes them when done, as `delete-caches` in `.github/workflows/benchmark.yml` does. Check the usage with `gh api repos/{owner}/{repo}/actions/cache/usage`.
+
 ### Workflow security rules
 
 Every workflow MUST satisfy:
