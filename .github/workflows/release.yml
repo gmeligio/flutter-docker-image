@@ -183,6 +183,8 @@ jobs:
         with:
           target: ${{ matrix.target }}
           push: true
+          sbom: true
+          provenance: mode=max
           # Scope the gha cache per image so the matrix legs don't share
           # (and clobber) one cache key.
           cache-from: type=gha,scope=${{ matrix.name }}
