@@ -18,27 +18,28 @@ const median = (values) => {
 
 const BUILD = 'Build a new app'
 
-// Each kind of job times from its first setup step to the end of its build step.
+const PULL = 'Pull the image'
+
 const KINDS = [
-  { kind: 'image', pattern: /^Image (\S+) \(\d+\)$/, setup: [BUILD], build: BUILD, pull: 'Pull the image' },
-  { kind: 'bare', pattern: /^Bare runner (\S+) \(\d+\)$/, setup: ['Install the toolchain'], build: BUILD },
+  { kind: 'image', pattern: /^Image (\S+) \(\d+\)$/, from: [PULL], to: BUILD },
+  { kind: 'bare', pattern: /^Bare runner (\S+) \(\d+\)$/, from: ['Install the toolchain'], to: BUILD },
   {
     kind: 'hosted',
     pattern: /^GitHub-hosted (\S+) \(\d+\)$/,
-    setup: ["Select the image's JDK", 'Install the Linux desktop toolchain', 'Install Flutter'],
-    build: BUILD,
+    from: ["Select the image's JDK", 'Install the Linux desktop toolchain', 'Install Flutter'],
+    to: BUILD,
   },
   // Reinstalling Visual Studio Build Tools per run takes 11-17 min, and every
   // release build of the image already does it cold, then builds an app.
-  { kind: 'bare', pattern: /^Build Windows image$/, image: 'flutter-windows', setup: ['Build image'], build: 'Build image' },
+  { kind: 'bare', pattern: /^(Build Windows image)$/, image: 'flutter-windows', from: ['Build image'], to: 'Build image' },
 ]
 
 const epoch = (iso) => Date.parse(iso) / 1000
 
-const span = (job, setup, build) => {
+const span = (job, from, to) => {
   const ran = job.steps.filter((step) => step.conclusion === 'success')
-  const starts = ran.filter((step) => setup.includes(step.name)).map((step) => epoch(step.started_at))
-  const end = ran.find((step) => step.name === build)
+  const starts = ran.filter((step) => from.includes(step.name)).map((step) => epoch(step.started_at))
+  const end = ran.find((step) => step.name === to)
   return starts.length && end ? epoch(end.completed_at) - Math.min(...starts) : null
 }
 
@@ -47,14 +48,18 @@ const samplesFrom = (jobs) =>
     .filter((job) => job.conclusion === 'success')
     .flatMap((job) => {
       const name = job.name.split(' / ').at(-1)
-      const kind = KINDS.find(({ pattern }) => pattern.test(name))
-      if (!kind) return []
-      return [{
-        image: kind.image ?? name.match(kind.pattern)[1],
-        kind: kind.kind,
-        seconds: span(job, kind.setup, kind.build),
-        pullSeconds: kind.pull ? span(job, [kind.pull], kind.pull) : null,
-      }]
+      for (const kind of KINDS) {
+        const match = name.match(kind.pattern)
+        if (match) {
+          return [{
+            image: kind.image ?? match[1],
+            kind: kind.kind,
+            seconds: span(job, kind.from, kind.to),
+            pullSeconds: kind.kind === 'image' ? span(job, [PULL], PULL) : null,
+          }]
+        }
+      }
+      return []
     })
     .filter((sample) => sample.seconds != null)
 
@@ -69,7 +74,7 @@ export const record = (previous, jobs, sizes, version, runUrl) => {
       return [name, {
         sizeBytes: sizes[name] ?? null,
         pullSeconds: medianOf(runs('image'), 'pullSeconds'),
-        buildSeconds: medianOf(runs('image'), 'seconds'),
+        buildSeconds: median(runs('image').map((run) => run.seconds - run.pullSeconds)),
         bareSeconds: medianOf(runs('bare'), 'seconds'),
         hostedSeconds: medianOf(runs('hosted'), 'seconds'),
       }]
@@ -167,6 +172,11 @@ export const readBenchmark = () => (existsSync(BENCHMARK) ? readJson(BENCHMARK) 
 const commands = {
   record: (jobsFile, sizesFile, version, runUrl) => {
     const benchmark = record(readBenchmark(), readJson(jobsFile), readJson(sizesFile), version, runUrl)
+    for (const [name, image] of Object.entries(benchmark.images)) {
+      for (const [field, value] of Object.entries(image)) {
+        if (value == null) console.log(`::warning::No ${field} measured for ${name}.`)
+      }
+    }
     writeFileSync(BENCHMARK, `${JSON.stringify(benchmark, null, 2)}\n`)
   },
   notes: () => process.stdout.write(releaseNotes(readFileSync(0, 'utf8'), readBenchmark())),

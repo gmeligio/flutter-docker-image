@@ -115,6 +115,7 @@ jobs:
           password: ${{ secrets.QUAY_ROBOT_TOKEN }}
 
       # Buildx is unsupported for Windows containers, so use plain `docker build`.
+      # benchmark.yml reads this job's and step's timing by name.
       - name: Build image
         if: steps.published.outputs.published != 'true'
         shell: powershell

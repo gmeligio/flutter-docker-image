@@ -277,20 +277,20 @@ jobs:
         uses: ./.github/actions/setup-mise
 
       # The release run holds the bare flutter-windows time, see script/benchmark.mjs.
-      # Called from release.yml, it is this run.
+      # Only its Windows build: a dispatched rerun must not count the release's own benchmark jobs.
       - name: Read the job timings
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           release_run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --event push \
             --branch "$VERSION" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          runs=("$GITHUB_RUN_ID")
-          if [ -n "$release_run" ] && [ "$release_run" != "$GITHUB_RUN_ID" ]; then
-            runs+=("$release_run")
-          fi
-          for run in "${runs[@]}"; do
-            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[]'
-          done | jq -s . >"$RUNNER_TEMP/jobs.json"
+          jobs() { gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$1/jobs?per_page=100" --jq "$2"; }
+          {
+            jobs "$GITHUB_RUN_ID" '.jobs[]'
+            if [ -n "$release_run" ] && [ "$release_run" != "$GITHUB_RUN_ID" ]; then
+              jobs "$release_run" '.jobs[] | select(.name | endswith("Build Windows image"))'
+            fi
+          } | jq -s . >"$RUNNER_TEMP/jobs.json"
 
       - name: Read the compressed image sizes
         env:

@@ -90,7 +90,7 @@ const benchmark = readBenchmark()
 
 const savings = (imgs) => benchmark && `## How much time it saves
 
-**Time to first build** of a new app (\`flutter create\` and the build command), median of 3 runs on GitHub-hosted runners, measured on Flutter ${benchmark.version} ([run](${benchmark.runUrl})):
+**Time to first build**, from setting up Flutter (pulling the image or installing the toolchain) until \`flutter create\` and the build command finish, median of 3 runs on GitHub-hosted runners, measured on Flutter ${benchmark.version} ([run](${benchmark.runUrl})):
 
 ${savingsTable(benchmark, imgs.map((image) => image.name))}
 
