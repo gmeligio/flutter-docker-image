@@ -29,7 +29,7 @@ A package an app declares and fetches at build time, outside the image's **Bundl
 _Avoid_: Precached package
 
 **Time to first build**:
-Wall time from a CI job's start until its first `flutter build` of a new app finishes, including pulling the image or installing the toolchain.
+Wall time from when a CI job starts setting up Flutter until its first `flutter build` of a new app finishes: pulling the image or installing the toolchain, then creating and building the app.
 _Avoid_: Setup time, speedup
 
 **Bare runner**:
