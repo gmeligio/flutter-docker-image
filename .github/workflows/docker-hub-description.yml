@@ -33,6 +33,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
 
+      - name: Validate version manifest
+        uses: ./.github/actions/validate-version-manifest
+
       - name: Expand the image set with descriptions
         id: descriptions
         uses: ./.github/actions/image-matrix
