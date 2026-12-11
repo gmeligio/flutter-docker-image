@@ -44,6 +44,10 @@ _Avoid_: Clean runner, vanilla runner
 A CI job that installs Flutter and its toolchain itself instead of using an image; what the images are compared against.
 _Avoid_: Control, vanilla build
 
+**Hosted baseline**:
+A **Baseline** on a GitHub-hosted runner, which ships the platform toolchains, that installs the Flutter SDK from a warm cache.
+_Avoid_: flutter-action baseline, hosted runner benchmark
+
 **Republish**:
 Producing a **Published image** for chosen images of the **Image Set** at a version that already has a **Release**, without creating a GitHub release.
 _Avoid_: Re-release, re-tag, rebuild

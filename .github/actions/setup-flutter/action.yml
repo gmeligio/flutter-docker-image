@@ -1,0 +1,57 @@
+name: Set up Flutter
+description: >-
+  Installs a stable Flutter SDK release and caches it, as the hosted baseline
+  of the benchmark. Trimmed from subosito/flutter-action v2.23.0 (see LICENSE),
+  whose unpinned actions/cache the repository's SHA-pinning policy rejects.
+
+inputs:
+  version:
+    description: The stable Flutter release to install, e.g. 3.50.2.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve the release
+      id: release
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        os=${RUNNER_OS,,}
+        arch=${RUNNER_ARCH,,}
+        base=https://storage.googleapis.com/flutter_infra_release/releases
+        if ! outputs=$(curl --silent --fail --connect-timeout 15 --retry 5 "$base/releases_$os.json" |
+          jq -bre --arg base "$base" --arg os "$os" --arg version "$VERSION" --arg arch "$arch" \
+            'first(.releases[] | select(.channel == "stable" and .version == $version and (.dart_sdk_arch // "x64") == $arch))
+              | "archive=\($base)/\(.archive)\nkey=flutter-\($os)-stable-\($version)-\($arch)-\(.hash)"'); then
+          echo "::error::No stable Flutter $VERSION release for $os $arch."
+          exit 1
+        fi
+        path=$RUNNER_TOOL_CACHE/flutter/stable-$VERSION-$arch
+        if [ "$RUNNER_OS" = Windows ]; then path=$(cygpath -w "$path"); fi
+        printf '%s\npath=%s\n' "$outputs" "$path" >>"$GITHUB_OUTPUT"
+
+    - name: Cache the SDK
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.release.outputs.path }}
+        key: ${{ steps.release.outputs.key }}
+
+    - name: Install the SDK
+      shell: bash
+      env:
+        ARCHIVE: ${{ steps.release.outputs.archive }}
+        SDK: ${{ steps.release.outputs.path }}
+      run: |
+        if [ ! -x "$SDK/flutter/bin/flutter" ]; then
+          local_archive=$RUNNER_TEMP/$(basename "$ARCHIVE")
+          curl --fail --connect-timeout 15 --retry 5 -o "$local_archive" "$ARCHIVE"
+          mkdir -p "$SDK"
+          case "$local_archive" in
+            *.zip) 7z x -y -bso0 -bsp0 "-o$SDK" "$local_archive" ;;
+            *) tar xf "$local_archive" -C "$SDK" ;;
+          esac
+        fi
+        echo "FLUTTER_ROOT=$SDK/flutter" >>"$GITHUB_ENV"
+        echo "$SDK/flutter/bin" >>"$GITHUB_PATH"
