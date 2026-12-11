@@ -1,4 +1,5 @@
 [actions]
+"actions/cache" = "^6.0.0"
 "actions/checkout" = "^7.0.0"
 "actions/create-github-app-token" = "^3.0.0"
 "actions/download-artifact" = "^8.0.0"
@@ -16,7 +17,6 @@
 "peter-evans/create-pull-request" = "^8.0.0"
 "peter-evans/dockerhub-description" = "^5"
 "step-security/harden-runner" = "^2"
-"subosito/flutter-action" = "~2.23.0"
 
 # Rules enforce the workflow security rules in docs/contributing.md.
 [lint.rules]

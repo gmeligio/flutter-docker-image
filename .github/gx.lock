@@ -1,3 +1,6 @@
+[resolutions."actions/cache"."^6.0.0"]
+version = "v6.1.0"
+
 [resolutions."actions/checkout"."^7.0.0"]
 version = "v6.0.1"
 
@@ -49,8 +52,11 @@ version = "v5.0.0"
 [resolutions."step-security/harden-runner"."^2"]
 version = "v2.19.4"
 
-[resolutions."subosito/flutter-action"."~2.23.0"]
-version = "v2.23.0"
+[actions."actions/cache"."v6.1.0"]
+sha = "55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
+repository = "actions/cache"
+ref_type = "tag"
+date = "2026-06-23T20:30:28Z"
 
 [actions."actions/checkout"."v6.0.1"]
 sha = "8e8c483db84b4bee98b60c0593521ed34d9990e8"
@@ -153,9 +159,3 @@ sha = "9af89fc71515a100421586dfdb3dc9c984fbf411"
 repository = "step-security/harden-runner"
 ref_type = "tag"
 date = "2026-05-21T16:06:08Z"
-
-[actions."subosito/flutter-action"."v2.23.0"]
-sha = "1a449444c387b1966244ae4d4f8c696479add0b2"
-repository = "subosito/flutter-action"
-ref_type = "tag"
-date = "2026-03-25T10:24:42Z"
