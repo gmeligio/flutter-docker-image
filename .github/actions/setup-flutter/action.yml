@@ -49,7 +49,7 @@ runs:
           curl --fail --connect-timeout 15 --retry 5 -o "$local_archive" "$ARCHIVE"
           mkdir -p "$SDK"
           case "$local_archive" in
-            *.zip) unzip -q "$local_archive" -d "$SDK" ;;
+            *.zip) 7z x -y -bso0 -bsp0 "-o$SDK" "$local_archive" ;;
             *) tar xf "$local_archive" -C "$SDK" ;;
           esac
         fi
