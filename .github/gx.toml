@@ -27,8 +27,4 @@ pr-head-checkout = { level = "error", ignore = [
     { workflow = ".github/workflows/tidy.yml", job = "fix" },
 ] }
 
-# windows-image.yml is reusable (`workflow_call`) and omits `permissions:` so each
-# caller's grant flows through; see the note in that file. Callers declare scope.
-missing-permissions = { level = "error", ignore = [
-    { workflow = ".github/workflows/windows-image.yml" },
-] }
+missing-permissions = { level = "error" }

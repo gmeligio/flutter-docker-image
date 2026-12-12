@@ -26,15 +26,16 @@ on:
       QUAY_ROBOT_TOKEN:
         required: false
 
-# No `permissions:` block on purpose: a reusable workflow's declared permissions
-# cap the caller's token. Omitting it lets each caller's grant flow through —
-# `contents: read` for the PR caller, `packages: write` for the release caller.
-# Declaring `packages: write` here would instead hard-fail the read-only PR caller.
+permissions:
+  contents: read
 
 jobs:
   build:
     name: Build Windows image
     runs-on: windows-2025
+    permissions:
+      contents: read
+      packages: write
     env:
       IMAGE_REPOSITORY_NAME: flutter-windows
       VERSION_MANIFEST: config/version.json

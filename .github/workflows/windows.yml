@@ -15,6 +15,10 @@ concurrency:
 jobs:
   test-windows:
     name: Test Windows image
+    # windows-image.yml's build job declares packages: write; callers must grant at least that.
+    permissions:
+      contents: read
+      packages: write
     # Test path runs the Pester suite and never logs in, so no secrets are passed.
     uses: ./.github/workflows/windows-image.yml
     with:
