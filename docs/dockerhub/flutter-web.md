@@ -14,6 +14,21 @@ Each image is tagged with the Flutter version it ships (`:3.50.2`), there is no 
 
 [`config/version.json`](https://github.com/gmeligio/flutter-docker-image/blob/main/config/version.json) contains the versions of the tools included in the images like Android SDK, Fastlane and Windows toolchain.
 
+## How much time it saves
+
+**Time to first build**, from setting up Flutter (pulling the image or installing the toolchain) until `flutter create` and the build command finish, median of 3 runs on GitHub-hosted runners, measured on Flutter 3.50.2 ([run](https://github.com/gmeligio/flutter-docker-image/actions/runs/48998376362)):
+
+| Image | With the image | Of which pull | Saved vs bare runner | Saved vs GitHub-hosted runner |
+| --- | --- | --- | --- | --- |
+| flutter-web | 1m13s | 21s | 1m32s | 3s slower |
+
+* **Bare runner**: starts with no Flutter or toolchain, as a self-hosted runner or a GitLab, Gitea or Forgejo container job does.
+* **GitHub-hosted runner**: `ubuntu-26.04` or `windows-2025` with [`subosito/flutter-action`](https://github.com/subosito/flutter-action) and a warm cache. These runners already ship the Android SDK, a JDK and Visual Studio.
+* A host that already has the image cached also saves the pull.
+* flutter-windows on a bare runner is the release's own cold image build, not a median of 3: reinstalling Visual Studio Build Tools takes 11 to 17 minutes per run.
+
+Every [release note](https://github.com/gmeligio/flutter-docker-image/releases/latest) lists the image sizes and time to first build of that release.
+
 ## Registries
 
 Published to three registries:
