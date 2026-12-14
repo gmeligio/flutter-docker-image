@@ -1,3 +1,25 @@
+## [3.50.3] - 2026-12-14
+
+### 🚀 Features
+
+- *(docs)* Give each image its own Docker Hub description (#652)
+- *(release)* Attach an SBOM to published images (#662)
+- *(benchmark)* Measure time to first build against bare and GitHub-hosted runners (#659)
+
+### 🐛 Bug Fixes
+
+- *(release)* Create the GitHub release only once every image is verified (#656)
+- *(benchmark)* Vendor a SHA-pinned Flutter SDK install for the hosted baseline (#679)
+
+### 📚 Documentation
+
+- *(glossary)* Published images are never deleted (#654)
+
+### ⚙️ Miscellaneous Tasks
+
+- *(renovate)* Track cmdline-tools from Google's repository XML (#653)
+- *(release)* Sync Docker Hub descriptions from main (#664)
+- *(windows)* Declare token permissions in the Windows image workflow (#670)
 ## [3.50.2] - 2026-12-07
 
 ### 🚀 Features
@@ -8,6 +30,8 @@
 ### 🐛 Bug Fixes
 
 - *(deps)* Pin ca-certificates to 20250419+deb13u1 (#613)
+- *(test)* Detect bundled toolchain downloads by tool signature (#640)
+- *(android)* Pin cmdline-tools via version.json (#649)
 
 ### 📚 Documentation
 
@@ -25,6 +49,8 @@
 - *(renovate)* Drop the bookworm openjdk-17 rule (#628)
 - *(mise)* Pin the mise version and keep mise.lock in sync (#632)
 - *(renovate)* Track the mise min_version pin (#633)
+- *(renovate)* Give the mise version pin its own group (#638)
+- *(release)* Upgrade flutter to 3.50.2 (#637)
 ## [3.50.1] - 2026-11-21
 
 ### 🐛 Bug Fixes

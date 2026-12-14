@@ -1,8 +1,8 @@
 {
   "flutter": {
     "channel": "stable",
-    "commit": "7ba05ddf9b7af365a5d690bd7c42718d74a17a75",
-    "version": "3.50.2"
+    "commit": "493b58a7f990b9f69491a0116208c713946ece77",
+    "version": "3.50.3"
   },
   "android": {
     "platforms": [
@@ -30,7 +30,7 @@
     }
   },
   "fastlane": {
-    "version": "2.242.0"
+    "version": "2.243.0"
   },
   "windows": {
     "git": {
