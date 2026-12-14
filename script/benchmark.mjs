@@ -133,7 +133,7 @@ const bareCell = (name, image) => `${cell(image.bareSeconds)}${name === 'flutter
 
 export const hostedTable = (benchmark, names) =>
   table(
-    ['Image', '`subosito/flutter-action`', 'Image pulled'],
+    ['Image', '`subosito/flutter-action`', 'Pulled image'],
     present(benchmark, names).map((name) => {
       const image = benchmark.images[name]
       return [name, cell(image.hostedSeconds), ...imageCells(image.hostedSeconds, [firstBuildSeconds(image)])]
@@ -142,7 +142,7 @@ export const hostedTable = (benchmark, names) =>
 
 export const bareTable = (benchmark, names) =>
   table(
-    ['Image', 'Bare runner', 'Image pulled', 'Image on a warm runner'],
+    ['Image', 'Bare runner', 'Pulled image', 'Warm runner'],
     present(benchmark, names).map((name) => {
       const image = benchmark.images[name]
       return [name, bareCell(name, image), ...imageCells(image.bareSeconds, [firstBuildSeconds(image), image.buildSeconds])]

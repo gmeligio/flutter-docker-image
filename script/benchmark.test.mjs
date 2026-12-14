@@ -82,7 +82,7 @@ const measured = {
 
 test('hostedTable compares the pulled image with flutter-action, and shows a time near 1.0× without a multiplier', () => {
   assert.equal(hostedTable(measured, ['flutter-android', 'flutter-linux', 'flutter-windows']), [
-    '| Image | `subosito/flutter-action` | Image pulled |',
+    '| Image | `subosito/flutter-action` | Pulled image |',
     '| --- | --- | --- |',
     '| flutter-android | 3m39s | 3m48s |',
     '| flutter-linux | 1m20s | **55s (1.5× faster)** |',
@@ -92,7 +92,7 @@ test('hostedTable compares the pulled image with flutter-action, and shows a tim
 
 test('bareTable compares the pulled image and the warm runner with a bare runner, and bolds the fastest', () => {
   assert.equal(bareTable(measured, ['flutter-android', 'flutter-windows']), [
-    '| Image | Bare runner | Image pulled | Image on a warm runner |',
+    '| Image | Bare runner | Pulled image | Warm runner |',
     '| --- | --- | --- | --- |',
     '| flutter-android | 7m30s | 3m48s (2.0× faster) | **2m45s (2.7× faster)** |',
     '| flutter-windows | 33m46s¹ | 12m29s (2.7× faster) | **1m10s (29× faster)** |',
