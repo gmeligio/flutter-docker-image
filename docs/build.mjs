@@ -10,7 +10,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
-import { readBenchmark, savingsTable } from '../script/benchmark.mjs'
+import { bareTable, headline, hostedTable, imageSummary, readBenchmark, WINDOWS_NOTE } from '../script/benchmark.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const v = JSON.parse(readFileSync(resolve(root, 'config/version.json'), 'utf8'))
@@ -88,18 +88,60 @@ const about = (link) => `Each image is tagged with the Flutter version it ships 
 
 const benchmark = readBenchmark()
 
-const savings = (imgs) => benchmark && `## How much time it saves
+const hostedRunners = (link) =>
+  `\`ubuntu-26.04\` and \`windows-2025\`, which ship the Android SDK, a JDK and Visual Studio. The baseline is a [trimmed copy](${link.blob('.github/actions/setup-flutter/action.yml')}) of [\`subosito/flutter-action\`](https://github.com/subosito/flutter-action) v2.23.0 with a warm cache.`
 
-**Time to first build**, from setting up Flutter (pulling the image or installing the toolchain) until \`flutter create\` and the build command finish, median of 3 runs on GitHub-hosted runners, measured on Flutter ${benchmark.version} ([run](${benchmark.runUrl})):
+const bareRunners = 'No Flutter, Android SDK, JDK or Visual Studio installed, as on a self-hosted runner or in a GitLab, Gitea or Forgejo container job.'
 
-${savingsTable(benchmark, imgs.map((image) => image.name))}
+const warmRunnerNote = '**Warm runner**: the runner already holds the image from an earlier job, so the job skips the pull. Its time is the image run minus the pull.'
 
-* **Bare runner**: starts with no Flutter or toolchain, as a self-hosted runner or a GitLab, Gitea or Forgejo container job does.
-* **GitHub-hosted runner**: \`ubuntu-26.04\` or \`windows-2025\` with [\`subosito/flutter-action\`](https://github.com/subosito/flutter-action) and a warm cache. These runners already ship the Android SDK, a JDK and Visual Studio.
-* A host that already has the image cached also saves the pull.
-* flutter-windows on a bare runner is the release's own cold image build, not a median of 3: reinstalling Visual Studio Build Tools takes 11 to 17 minutes per run.
+const windowsNote = `${WINDOWS_NOTE} flutter-windows on a bare runner is the release's own cold image build, not a median of 3: reinstalling Visual Studio Build Tools takes 11 to 17 minutes per run.`
 
-Every [release note](${ghUrl}/releases/latest) lists the image sizes and time to first build of that release.`
+const measured = () => `From setting up Flutter (pulling the image or installing the toolchain) until \`flutter create\` and the build command finish. Median of 3 runs on GitHub-hosted runners, measured on Flutter ${benchmark.version} ([run](${benchmark.runUrl})).`
+
+const releaseNotes = `Every [release note](${ghUrl}/releases/latest) lists the image sizes and time to first build of that release.`
+
+const savings = (imgs, link) => {
+  if (!benchmark) return null
+  const names = imgs.map((image) => image.name)
+  const notes = [warmRunnerNote, ...(names.includes('flutter-windows') ? [windowsNote] : [])]
+  return `## Time to first build
+
+${headline(benchmark, names)}
+
+${measured()}
+
+### GitHub-hosted runners
+
+${hostedRunners(link)}
+
+${hostedTable(benchmark, names)}
+
+### Self-hosted, GitLab, Gitea, Forgejo
+
+${bareRunners}
+
+${bareTable(benchmark, names)}
+
+${notes.map((note) => `* ${note}`).join('\n')}
+
+${releaseNotes}`
+}
+
+const imageSavings = (image, link) => {
+  if (!benchmark?.images[image.name]) return null
+  return `## Time to first build
+
+${imageSummary(benchmark, image.name)}
+
+${measured()}
+
+* **GitHub-hosted runner**: ${hostedRunners(link)}
+* **Bare runner**: ${bareRunners}
+* ${warmRunnerNote}${image.name === 'flutter-windows' ? `\n* ${windowsNote}` : ''}
+
+${releaseNotes}`
+}
 
 const tracking = `Images track the Flutter **${channel}** channel and the current version is **${flutter}**.`
 
@@ -141,7 +183,7 @@ const readme = page(images, 'Flutter Docker Image', [
   `Minimal Docker images for building Flutter apps in Continuous Integration (CI), for Android, Web, Linux, and Windows platforms, with the SDK and toolchain predownloaded so \`flutter\` runs without extra downloads. ${tracking}`,
   runExample(images[0]),
   about(relativeLinks),
-  savings(images),
+  savings(images, relativeLinks),
   registries(images),
   ['## Running on CI', ...images.map((image) => `### ${image.name}\n\n${ciSnippet(image)}`)].join('\n\n'),
   more(relativeLinks),
@@ -165,7 +207,7 @@ for (const image of images) {
     `${image.shortDescription}, with the toolchain predownloaded so \`flutter\` runs without extra downloads. ${tracking}`,
     runExample(image),
     about(absoluteLinks),
-    savings([image]),
+    imageSavings(image, absoluteLinks),
     registries([image]),
     `Other images: ${others}`,
     `## Running on CI\n\n${ciSnippet(image)}`,
