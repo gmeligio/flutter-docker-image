@@ -1,0 +1,34 @@
+{
+  "version": "3.50.3",
+  "runUrl": "https://github.com/gmeligio/flutter-docker-image/actions/runs/49391118896",
+  "images": {
+    "flutter-android": {
+      "sizeBytes": 3010123579,
+      "pullSeconds": 55,
+      "buildSeconds": 167,
+      "bareSeconds": 624,
+      "hostedSeconds": 223
+    },
+    "flutter-linux": {
+      "sizeBytes": 853178070,
+      "pullSeconds": 24,
+      "buildSeconds": 29,
+      "bareSeconds": 193,
+      "hostedSeconds": 82
+    },
+    "flutter-web": {
+      "sizeBytes": 617087256,
+      "pullSeconds": 15,
+      "buildSeconds": 50,
+      "bareSeconds": 162,
+      "hostedSeconds": 73
+    },
+    "flutter-windows": {
+      "sizeBytes": 8295525265,
+      "pullSeconds": 843,
+      "buildSeconds": 76,
+      "bareSeconds": 1378,
+      "hostedSeconds": 183
+    }
+  }
+}
