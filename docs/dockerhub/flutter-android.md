@@ -14,6 +14,19 @@ Each image is tagged with the Flutter version it ships (`:3.50.3`), there is no 
 
 [`config/version.json`](https://github.com/gmeligio/flutter-docker-image/blob/main/config/version.json) contains the versions of the tools included in the images like Android SDK, Fastlane and Windows toolchain.
 
+## Time to first build
+
+* **GitHub-hosted runner**: 3m42s, as fast as `subosito/flutter-action` (3m43s).
+* **Bare runner**: 3m42s pulling the image, 2m47s on a warm runner, 3.7× faster than installing the toolchain (10m24s).
+
+From setting up Flutter (pulling the image or installing the toolchain) until `flutter create` and the build command finish. Median of 3 runs on GitHub-hosted runners, measured on Flutter 3.50.3 ([run](https://github.com/gmeligio/flutter-docker-image/actions/runs/49391118896)).
+
+* **GitHub-hosted runner**: `ubuntu-26.04` and `windows-2025`, which ship the Android SDK, a JDK and Visual Studio. The baseline is a [trimmed copy](https://github.com/gmeligio/flutter-docker-image/blob/main/.github/actions/setup-flutter/action.yml) of [`subosito/flutter-action`](https://github.com/subosito/flutter-action) v2.23.0 with a warm cache.
+* **Bare runner**: No Flutter, Android SDK, JDK or Visual Studio installed, as on a self-hosted runner or in a GitLab, Gitea or Forgejo container job.
+* **Warm runner**: the runner already holds the image from an earlier job, so the job skips the pull. Its time is the image run minus the pull.
+
+Every [release note](https://github.com/gmeligio/flutter-docker-image/releases/latest) lists the image sizes and time to first build of that release.
+
 ## Registries
 
 Published to three registries:
