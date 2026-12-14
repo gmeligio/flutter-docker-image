@@ -211,14 +211,18 @@ RUN mkdir -p "$ANDROID_HOME" \
     && for version in $android_platform_versions; do (yes || true) | sdkmanager "platforms;android-$version"; done \
     && flutter config --enable-android \
     && (yes || true) | flutter doctor --android-licenses \
-    && flutter precache --android \
-    && flutter create build_app
+    && flutter precache --android
 
-WORKDIR "$HOME/build_app/android"
-RUN ./gradlew --version
-
-WORKDIR "$HOME"
-RUN rm -r build_app
+# Build the generated app once so the Gradle build classpath ships in
+# ~/.gradle and an app's first build fetches none of it. Transforms and
+# generated Gradle API jars are rebuilt offline, so they are not worth their
+# ~1.1 GB.
+RUN flutter create build_app \
+    && cd build_app \
+    && flutter build apk \
+    && flutter build appbundle \
+    && cd .. \
+    && rm -rf build_app ~/.gradle/caches/*/transforms ~/.gradle/caches/*/generated-gradle-jars
 
 #-----------------------------------------------
 #-----------------------------------------------

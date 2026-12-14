@@ -14,7 +14,7 @@ commandTests:
       - -c
       - |
         cd test_app/android \
-        && timeout --preserve-status 480s ./gradlew bundleRelease
+        && timeout --preserve-status 480s ./gradlew --offline assembleRelease bundleRelease
     excludedOutput:
       - \[[0-9]+/[0-9]+\]
       - Failed to download

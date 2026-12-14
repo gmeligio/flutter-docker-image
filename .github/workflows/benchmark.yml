@@ -109,6 +109,9 @@ jobs:
             docker run --rm "$IMAGE" bash -c "flutter create app && cd app && $BUILD_COMMAND"
           fi
 
+  # Baselines fetch the Gradle build classpath from Maven Central, as a real
+  # first build does, so concurrent Android jobs can hit its 429 rate limit:
+  # rerun the failed jobs rather than mirroring or retrying.
   bare:
     name: Bare runner ${{ matrix.image.name }} (${{ matrix.rep }})
     needs: setup
