@@ -97,26 +97,91 @@ const duration = (seconds) => {
 const firstBuildSeconds = (image) =>
   image.pullSeconds == null || image.buildSeconds == null ? null : image.pullSeconds + image.buildSeconds
 
-const saving = (image, baselineSeconds) => {
-  const withImage = firstBuildSeconds(image)
-  if (withImage == null || baselineSeconds == null) return '—'
-  const saved = baselineSeconds - withImage
-  return saved < 0 ? `${duration(-saved)} slower` : duration(saved)
-}
-
 const cell = (value, format = duration) => (value == null ? '—' : format(value))
 
-export const savingsTable = (benchmark, names) =>
-  [
-    '| Image | With the image | Of which pull | Saved vs bare runner | Saved vs GitHub-hosted runner |',
-    '| --- | --- | --- | --- | --- |',
-    ...names
-      .filter((name) => benchmark.images[name])
-      .map((name) => {
-        const image = benchmark.images[name]
-        return `| ${name} | ${cell(firstBuildSeconds(image))} | ${cell(image.pullSeconds)} | ${saving(image, image.bareSeconds)} | ${saving(image, image.hostedSeconds)} |`
-      }),
-  ].join('\n')
+const ratio = (seconds, baselineSeconds) => (seconds == null || baselineSeconds == null ? null : baselineSeconds / seconds)
+
+const times = (value) => `${value < 10 ? value.toFixed(1) : Math.round(value)}×`
+
+// A ratio above 1 means the image is faster than the baseline.
+const label = (value) => {
+  if (value == null) return null
+  const text = value >= 1 ? `${times(value)} faster` : `${times(1 / value)} slower`
+  return text.startsWith('1.0×') ? null : text
+}
+
+const faster = (value) => label(value)?.endsWith('faster') ?? false
+
+const imageCells = (baselineSeconds, seconds) => {
+  const ratios = seconds.map((value) => ratio(value, baselineSeconds))
+  const best = Math.max(...ratios.filter(faster))
+  return seconds.map((value, i) => {
+    if (value == null) return '—'
+    const text = label(ratios[i]) ? `${duration(value)} (${label(ratios[i])})` : duration(value)
+    return ratios[i] === best ? `**${text}**` : text
+  })
+}
+
+const table = (header, rows) =>
+  [header, header.map(() => '---'), ...rows].map((row) => `| ${row.join(' | ')} |`).join('\n')
+
+const present = (benchmark, names) => names.filter((name) => benchmark.images[name])
+
+export const WINDOWS_NOTE = '¹'
+
+const bareCell = (name, image) => `${cell(image.bareSeconds)}${name === 'flutter-windows' && image.bareSeconds != null ? WINDOWS_NOTE : ''}`
+
+export const hostedTable = (benchmark, names) =>
+  table(
+    ['Image', '`subosito/flutter-action`', 'Pulled image'],
+    present(benchmark, names).map((name) => {
+      const image = benchmark.images[name]
+      return [name, cell(image.hostedSeconds), ...imageCells(image.hostedSeconds, [firstBuildSeconds(image)])]
+    }),
+  )
+
+export const bareTable = (benchmark, names) =>
+  table(
+    ['Image', 'Bare runner', 'Pulled image', 'Warm runner'],
+    present(benchmark, names).map((name) => {
+      const image = benchmark.images[name]
+      return [name, bareCell(name, image), ...imageCells(image.bareSeconds, [firstBuildSeconds(image), image.buildSeconds])]
+    }),
+  )
+
+const ratiosOf = (benchmark, names, pairs) =>
+  present(benchmark, names)
+    .flatMap((name) => pairs(benchmark.images[name]).map(([seconds, baseline]) => ratio(seconds, baseline)))
+    .filter((value) => value != null)
+
+export const headline = (benchmark, names) => {
+  const hosted = ratiosOf(benchmark, names, (image) => [[firstBuildSeconds(image), image.hostedSeconds]])
+  const bare = ratiosOf(benchmark, names, (image) => [[firstBuildSeconds(image), image.bareSeconds], [image.buildSeconds, image.bareSeconds]])
+  const best = Math.max(...hosted)
+  return [
+    hosted.length > 0 && (faster(best)
+      ? `On GitHub-hosted runners, up to ${times(best)} faster than \`subosito/flutter-action\`, with a pinned toolchain.`
+      : 'On GitHub-hosted runners, about as fast as `subosito/flutter-action`, with a pinned toolchain.'),
+    bare.length > 0 && `On a bare runner, ${times(Math.min(...bare))} to ${times(Math.max(...bare))} faster.`,
+  ].filter(Boolean).join(' ')
+}
+
+const against = (seconds, baselineSeconds, baseline) => {
+  const text = label(ratio(seconds, baselineSeconds))
+  return `${text ? `${text} than` : 'as fast as'} ${baseline} (${duration(baselineSeconds)})`
+}
+
+export const imageSummary = (benchmark, name) => {
+  const image = benchmark.images[name]
+  const pulled = firstBuildSeconds(image)
+  if (pulled == null) return null
+  return [
+    image.hostedSeconds != null &&
+      `* **GitHub-hosted runner**: ${duration(pulled)}, ${against(pulled, image.hostedSeconds, '`subosito/flutter-action`')}.`,
+    image.bareSeconds != null &&
+      `* **Bare runner**: ${duration(pulled)} pulling the image, ${duration(image.buildSeconds)} on a warm runner, ${against(image.buildSeconds, image.bareSeconds, `installing the toolchain`)}${name === 'flutter-windows' ? WINDOWS_NOTE : ''}.`,
+  ].filter(Boolean).join('\n')
+}
 
 const MiB = 2 ** 20
 const GiB = 2 ** 30
@@ -134,7 +199,7 @@ const change = (image, before) =>
 
 const START = '<!-- benchmark -->'
 const END = '<!-- /benchmark -->'
-const README_SAVINGS = 'https://github.com/gmeligio/flutter-docker-image#how-much-time-it-saves'
+const README_SAVINGS = 'https://github.com/gmeligio/flutter-docker-image#time-to-first-build'
 
 const notesSection = (benchmark) => {
   const { previous } = benchmark

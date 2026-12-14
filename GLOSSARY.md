@@ -40,6 +40,10 @@ _Avoid_: Setup time, speedup
 A CI runner that starts with no Flutter or platform toolchain, so a job without an image installs all of it.
 _Avoid_: Clean runner, vanilla runner
 
+**Warm runner**:
+A runner that already holds the image from an earlier job, so a job skips the pull.
+_Avoid_: Cached image, pre-pulled image
+
 **Baseline**:
 A CI job that installs Flutter and its toolchain itself instead of using an image; what the images are compared against.
 _Avoid_: Control, vanilla build
