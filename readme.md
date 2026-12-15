@@ -6,6 +6,8 @@
 
 Minimal Docker images for building Flutter apps in Continuous Integration (CI), for Android, Web, Linux, and Windows platforms, with the SDK and toolchain predownloaded so `flutter` runs without extra downloads. Images track the Flutter **stable** channel and the current version is **3.50.3**.
 
+On GitHub-hosted runners, as fast as `subosito/flutter-action` or up to 1.5× faster, with a pinned toolchain (except Windows). On a bare runner, 1.5× to 3.6× faster on first pull and up to 18× on a warm runner.
+
 ```bash
 docker run --rm -it ghcr.io/gmeligio/flutter-android:3.50.3 flutter build apk
 ```
@@ -13,49 +15,6 @@ docker run --rm -it ghcr.io/gmeligio/flutter-android:3.50.3 flutter build apk
 Each image is tagged with the Flutter version it ships (`:3.50.3`), there is no `latest` tag ([see more on the why](docs/faq.md#why-there-is-no-dynamic-tag-like-latest)). All tools running in the image have analytics disabled and opt-in with `ENABLE_ANALYTICS=true`, and a rootless `flutter:flutter` user.
 
 [`config/version.json`](config/version.json) contains the versions of the tools included in the images like Android SDK, Fastlane and Windows toolchain.
-
-## Time to first build
-
-On GitHub-hosted runners, up to 1.5× faster than `subosito/flutter-action`, with a pinned toolchain. On a bare runner, 1.5× to 18× faster.
-
-From setting up Flutter (pulling the image or installing the toolchain) until `flutter create` and the build command finish. Median of 3 runs on GitHub-hosted runners, measured on Flutter 3.50.3 ([run](https://github.com/gmeligio/flutter-docker-image/actions/runs/49391118896)).
-
-### GitHub-hosted runners
-
-`ubuntu-26.04` and `windows-2025`, which ship the Android SDK, a JDK and Visual Studio. The baseline is a [trimmed copy](.github/actions/setup-flutter/action.yml) of [`subosito/flutter-action`](https://github.com/subosito/flutter-action) v2.23.0 with a warm cache.
-
-| Image | `subosito/flutter-action` | Pulled image |
-| --- | --- | --- |
-| flutter-android | 3m43s | 3m42s |
-| flutter-web | 1m13s | **1m5s (1.1× faster)** |
-| flutter-linux | 1m22s | **53s (1.5× faster)** |
-| flutter-windows | 3m3s | 15m19s (5.0× slower) |
-
-### Self-hosted, GitLab, Gitea, Forgejo
-
-No Flutter, Android SDK, JDK or Visual Studio installed, as on a self-hosted runner or in a GitLab, Gitea or Forgejo container job.
-
-| Image | Bare runner | Pulled image | Warm runner |
-| --- | --- | --- | --- |
-| flutter-android | 10m24s | 3m42s (2.8× faster) | **2m47s (3.7× faster)** |
-| flutter-web | 2m42s | 1m5s (2.5× faster) | **50s (3.2× faster)** |
-| flutter-linux | 3m13s | 53s (3.6× faster) | **29s (6.7× faster)** |
-| flutter-windows | 22m58s¹ | 15m19s (1.5× faster) | **1m16s (18× faster)** |
-
-* **Warm runner**: the runner already holds the image from an earlier job, so the job skips the pull. Its time is the image run minus the pull.
-* ¹ flutter-windows on a bare runner is the release's own cold image build, not a median of 3: reinstalling Visual Studio Build Tools takes 11 to 17 minutes per run.
-
-Every [release note](https://github.com/gmeligio/flutter-docker-image/releases/latest) lists the image sizes and time to first build of that release.
-
-## Registries
-
-Published to three registries:
-
-| Registry | flutter-android | flutter-web | flutter-linux | flutter-windows |
-| --- | --- | --- | --- | --- |
-| Docker Hub | [gmeligio/flutter-android:3.50.3](https://hub.docker.com/r/gmeligio/flutter-android) | [gmeligio/flutter-web:3.50.3](https://hub.docker.com/r/gmeligio/flutter-web) | [gmeligio/flutter-linux:3.50.3](https://hub.docker.com/r/gmeligio/flutter-linux) | [gmeligio/flutter-windows:3.50.3](https://hub.docker.com/r/gmeligio/flutter-windows) |
-| GitHub Container Registry | [ghcr.io/gmeligio/flutter-android:3.50.3](https://github.com/gmeligio/flutter-docker-image/pkgs/container/flutter-android) | [ghcr.io/gmeligio/flutter-web:3.50.3](https://github.com/gmeligio/flutter-docker-image/pkgs/container/flutter-web) | [ghcr.io/gmeligio/flutter-linux:3.50.3](https://github.com/gmeligio/flutter-docker-image/pkgs/container/flutter-linux) | [ghcr.io/gmeligio/flutter-windows:3.50.3](https://github.com/gmeligio/flutter-docker-image/pkgs/container/flutter-windows) |
-| Quay | [quay.io/gmeligio/flutter-android:3.50.3](https://quay.io/repository/gmeligio/flutter-android) | [quay.io/gmeligio/flutter-web:3.50.3](https://quay.io/repository/gmeligio/flutter-web) | [quay.io/gmeligio/flutter-linux:3.50.3](https://quay.io/repository/gmeligio/flutter-linux) | [quay.io/gmeligio/flutter-windows:3.50.3](https://quay.io/repository/gmeligio/flutter-windows) |
 
 ## Running on CI
 
@@ -118,6 +77,47 @@ jobs:
 ```
 
 See example workflows for GitHub Actions, GitLab CI, Gitea, and Forgejo in [`examples/`](examples).
+
+## Time to first build
+
+From setting up Flutter (pulling the image or installing the toolchain) until `flutter create` and the build command finish. Median of 3 runs on GitHub-hosted runners, measured on Flutter 3.50.3 ([run](https://github.com/gmeligio/flutter-docker-image/actions/runs/49391118896)).
+
+### GitHub-hosted runners
+
+`ubuntu-26.04` and `windows-2025`, which ship the Android SDK, a JDK and Visual Studio. The baseline is a [trimmed copy](.github/actions/setup-flutter/action.yml) of [`subosito/flutter-action`](https://github.com/subosito/flutter-action) v2.23.0 with a warm cache.
+
+| Image | `subosito/flutter-action` | First pull |
+| --- | --- | --- |
+| flutter-android | 3m43s | 3m42s |
+| flutter-web | 1m13s | **1m5s (1.1× faster)** |
+| flutter-linux | 1m22s | **53s (1.5× faster)** |
+| flutter-windows | 3m3s | 15m19s (5.0× slower) |
+
+### Self-hosted, GitLab, Gitea, Forgejo
+
+No Flutter, Android SDK, JDK or Visual Studio installed, as on a self-hosted runner or in a GitLab, Gitea or Forgejo container job.
+
+| Image | Bare runner | First pull | Warm runner |
+| --- | --- | --- | --- |
+| flutter-android | 10m24s | 3m42s (2.8× faster) | **2m47s (3.7× faster)** |
+| flutter-web | 2m42s | 1m5s (2.5× faster) | **50s (3.2× faster)** |
+| flutter-linux | 3m13s | 53s (3.6× faster) | **29s (6.7× faster)** |
+| flutter-windows | 22m58s¹ | 15m19s (1.5× faster) | **1m16s (18× faster)** |
+
+* **Warm runner**: the runner already holds the image from an earlier job, so the job skips the pull. Its time is the image run minus the pull.
+* ¹ flutter-windows on a bare runner is the release's own cold image build, not a median of 3: reinstalling Visual Studio Build Tools takes 11 to 17 minutes per run.
+
+Every [release note](https://github.com/gmeligio/flutter-docker-image/releases/latest) lists the image sizes and time to first build of that release.
+
+## Registries
+
+Published to three registries:
+
+| Registry | flutter-android | flutter-web | flutter-linux | flutter-windows |
+| --- | --- | --- | --- | --- |
+| Docker Hub | [gmeligio/flutter-android:3.50.3](https://hub.docker.com/r/gmeligio/flutter-android) | [gmeligio/flutter-web:3.50.3](https://hub.docker.com/r/gmeligio/flutter-web) | [gmeligio/flutter-linux:3.50.3](https://hub.docker.com/r/gmeligio/flutter-linux) | [gmeligio/flutter-windows:3.50.3](https://hub.docker.com/r/gmeligio/flutter-windows) |
+| GitHub Container Registry | [ghcr.io/gmeligio/flutter-android:3.50.3](https://github.com/gmeligio/flutter-docker-image/pkgs/container/flutter-android) | [ghcr.io/gmeligio/flutter-web:3.50.3](https://github.com/gmeligio/flutter-docker-image/pkgs/container/flutter-web) | [ghcr.io/gmeligio/flutter-linux:3.50.3](https://github.com/gmeligio/flutter-docker-image/pkgs/container/flutter-linux) | [ghcr.io/gmeligio/flutter-windows:3.50.3](https://github.com/gmeligio/flutter-docker-image/pkgs/container/flutter-windows) |
+| Quay | [quay.io/gmeligio/flutter-android:3.50.3](https://quay.io/repository/gmeligio/flutter-android) | [quay.io/gmeligio/flutter-web:3.50.3](https://quay.io/repository/gmeligio/flutter-web) | [quay.io/gmeligio/flutter-linux:3.50.3](https://quay.io/repository/gmeligio/flutter-linux) | [quay.io/gmeligio/flutter-windows:3.50.3](https://quay.io/repository/gmeligio/flutter-windows) |
 
 ## More
 

@@ -6,6 +6,8 @@
 
 Flutter SDK with Visual Studio Build Tools for building Windows apps in CI, with the toolchain predownloaded so `flutter` runs without extra downloads. Images track the Flutter **stable** channel and the current version is **3.50.3**.
 
+On a bare runner, 1.5× faster on first pull and 18× on a warm runner. On GitHub-hosted runners, 5.0× slower than `subosito/flutter-action` because of the 7.7 GiB pull.
+
 ```bash
 docker run --rm -it ghcr.io/gmeligio/flutter-windows:3.50.3 flutter build windows
 ```
@@ -13,6 +15,21 @@ docker run --rm -it ghcr.io/gmeligio/flutter-windows:3.50.3 flutter build window
 Each image is tagged with the Flutter version it ships (`:3.50.3`), there is no `latest` tag ([see more on the why](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/faq.md#why-there-is-no-dynamic-tag-like-latest)). All tools running in the image have analytics disabled and opt-in with `ENABLE_ANALYTICS=true`, and a rootless `flutter:flutter` user.
 
 [`config/version.json`](https://github.com/gmeligio/flutter-docker-image/blob/main/config/version.json) contains the versions of the tools included in the images like Android SDK, Fastlane and Windows toolchain.
+
+## Running on CI
+
+```yaml
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build
+        run: docker run --rm -v ${{ github.workspace }}:C:\app -w C:\app ghcr.io/gmeligio/flutter-windows:3.50.3 flutter build windows
+```
+
+See example workflows for GitHub Actions, GitLab CI, Gitea, and Forgejo in [`examples/`](https://github.com/gmeligio/flutter-docker-image/tree/main/examples).
 
 ## Time to first build
 
@@ -39,21 +56,6 @@ Published to three registries:
 | Quay | [quay.io/gmeligio/flutter-windows:3.50.3](https://quay.io/repository/gmeligio/flutter-windows) |
 
 Other images: [flutter-android](https://hub.docker.com/r/gmeligio/flutter-android), [flutter-web](https://hub.docker.com/r/gmeligio/flutter-web), [flutter-linux](https://hub.docker.com/r/gmeligio/flutter-linux)
-
-## Running on CI
-
-```yaml
-jobs:
-  build:
-    runs-on: windows-2025
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Build
-        run: docker run --rm -v ${{ github.workspace }}:C:\app -w C:\app ghcr.io/gmeligio/flutter-windows:3.50.3 flutter build windows
-```
-
-See example workflows for GitHub Actions, GitLab CI, Gitea, and Forgejo in [`examples/`](https://github.com/gmeligio/flutter-docker-image/tree/main/examples).
 
 ## More
 

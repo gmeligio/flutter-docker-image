@@ -6,6 +6,8 @@
 
 Flutter SDK for building web apps in CI, with the toolchain predownloaded so `flutter` runs without extra downloads. Images track the Flutter **stable** channel and the current version is **3.50.3**.
 
+On GitHub-hosted runners, 1.1× faster than `subosito/flutter-action`, with a pinned toolchain. On a bare runner, 2.5× faster on first pull and 3.2× on a warm runner.
+
 ```bash
 docker run --rm -it ghcr.io/gmeligio/flutter-web:3.50.3 flutter build web
 ```
@@ -13,6 +15,23 @@ docker run --rm -it ghcr.io/gmeligio/flutter-web:3.50.3 flutter build web
 Each image is tagged with the Flutter version it ships (`:3.50.3`), there is no `latest` tag ([see more on the why](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/faq.md#why-there-is-no-dynamic-tag-like-latest)). All tools running in the image have analytics disabled and opt-in with `ENABLE_ANALYTICS=true`, and a rootless `flutter:flutter` user.
 
 [`config/version.json`](https://github.com/gmeligio/flutter-docker-image/blob/main/config/version.json) contains the versions of the tools included in the images like Android SDK, Fastlane and Windows toolchain.
+
+## Running on CI
+
+```yaml
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    container:
+      image: ghcr.io/gmeligio/flutter-web:3.50.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build
+        run: flutter build web
+```
+
+See example workflows for GitHub Actions, GitLab CI, Gitea, and Forgejo in [`examples/`](https://github.com/gmeligio/flutter-docker-image/tree/main/examples).
 
 ## Time to first build
 
@@ -38,23 +57,6 @@ Published to three registries:
 | Quay | [quay.io/gmeligio/flutter-web:3.50.3](https://quay.io/repository/gmeligio/flutter-web) |
 
 Other images: [flutter-android](https://hub.docker.com/r/gmeligio/flutter-android), [flutter-linux](https://hub.docker.com/r/gmeligio/flutter-linux), [flutter-windows](https://hub.docker.com/r/gmeligio/flutter-windows)
-
-## Running on CI
-
-```yaml
-jobs:
-  build:
-    runs-on: ubuntu-22.04
-    container:
-      image: ghcr.io/gmeligio/flutter-web:3.50.3
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Build
-        run: flutter build web
-```
-
-See example workflows for GitHub Actions, GitLab CI, Gitea, and Forgejo in [`examples/`](https://github.com/gmeligio/flutter-docker-image/tree/main/examples).
 
 ## More
 

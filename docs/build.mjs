@@ -10,7 +10,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
-import { bareTable, headline, hostedTable, imageSummary, readBenchmark, WINDOWS_NOTE } from '../script/benchmark.mjs'
+import { bareTable, headline, hostedTable, imageHeadline, imageSummary, readBenchmark, WINDOWS_NOTE } from '../script/benchmark.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const v = JSON.parse(readFileSync(resolve(root, 'config/version.json'), 'utf8'))
@@ -107,8 +107,6 @@ const savings = (imgs, link) => {
   const notes = [warmRunnerNote, ...(names.includes('flutter-windows') ? [windowsNote] : [])]
   return `## Time to first build
 
-${headline(benchmark, names)}
-
 ${measured()}
 
 ### GitHub-hosted runners
@@ -151,9 +149,9 @@ Published to three registries:
 
 ${registryTable(imgs)}`
 
-const more = (link) => `See example workflows for GitHub Actions, GitLab CI, Gitea, and Forgejo in [\`examples/\`](${link.tree('examples')}).
+const moreExamples = (link) => `See example workflows for GitHub Actions, GitLab CI, Gitea, and Forgejo in [\`examples/\`](${link.tree('examples')}).`
 
-## More
+const more = (link) => `## More
 
 * [Building the images locally](${link.blob('docs/contributing.md')}#building-the-images-locally)
 * [FAQ](${link.blob('docs/faq.md')})
@@ -181,11 +179,12 @@ ${sections.filter(Boolean).join('\n\n')}
 // ---- readme.md: the whole image set ----------------------------------------
 const readme = page(images, 'Flutter Docker Image', [
   `Minimal Docker images for building Flutter apps in Continuous Integration (CI), for Android, Web, Linux, and Windows platforms, with the SDK and toolchain predownloaded so \`flutter\` runs without extra downloads. ${tracking}`,
+  benchmark && headline(benchmark, images.map((image) => image.name)),
   runExample(images[0]),
   about(relativeLinks),
+  ['## Running on CI', ...images.map((image) => `### ${image.name}\n\n${ciSnippet(image)}`), moreExamples(relativeLinks)].join('\n\n'),
   savings(images, relativeLinks),
   registries(images),
-  ['## Running on CI', ...images.map((image) => `### ${image.name}\n\n${ciSnippet(image)}`)].join('\n\n'),
   more(relativeLinks),
   license(relativeLinks),
 ])
@@ -205,12 +204,13 @@ for (const image of images) {
     .join(', ')
   const description = page([image], image.name, [
     `${image.shortDescription}, with the toolchain predownloaded so \`flutter\` runs without extra downloads. ${tracking}`,
+    benchmark?.images[image.name] && imageHeadline(benchmark, image.name),
     runExample(image),
     about(absoluteLinks),
+    `## Running on CI\n\n${ciSnippet(image)}\n\n${moreExamples(absoluteLinks)}`,
     imageSavings(image, absoluteLinks),
     registries([image]),
     `Other images: ${others}`,
-    `## Running on CI\n\n${ciSnippet(image)}`,
     more(absoluteLinks),
     license(absoluteLinks),
   ])
