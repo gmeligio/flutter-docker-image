@@ -82,7 +82,7 @@ const ciSnippet = (image) =>
        `      image: ${ghcr(image.name)}`, '    steps:', '      - name: Checkout',
        '        uses: actions/checkout@v4', '      - name: Build', `        run: ${image.buildCommand}`, '```'].join('\n')
 
-const about = (link) => `Each image is tagged with the Flutter version it ships (\`:${flutter}\`), there is no \`latest\` tag ([see more on the why](${link.blob('docs/faq.md')}#why-there-is-no-dynamic-tag-like-latest)). All tools running in the image have analytics disabled and opt-in with \`ENABLE_ANALYTICS=true\`, and a rootless \`flutter:flutter\` user.
+const about = (link) => `Each image is tagged with the Flutter version it ships (\`:${flutter}\`), there is no \`latest\` tag ([see more on the why](${link.blob('docs/faq.md')}#why-there-is-no-dynamic-tag-like-latest)). A new tag is published within a few days of each Flutter stable release; [watch releases](${ghUrl}/releases) (Watch → Custom → Releases) to get notified. All tools running in the image have analytics disabled and opt-in with \`ENABLE_ANALYTICS=true\`, and a rootless \`flutter:flutter\` user.
 
 [\`config/version.json\`](${link.blob('config/version.json')}) contains the versions of the tools included in the images like Android SDK, Fastlane and Windows toolchain.`
 
