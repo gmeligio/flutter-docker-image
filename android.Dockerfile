@@ -1,4 +1,4 @@
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS flutter
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS base
 
 SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
 
@@ -56,6 +56,21 @@ ENV SDK_ROOT="$HOME/sdks"
 ENV FLUTTER_ROOT="$SDK_ROOT/flutter"
 ENV PATH="$PATH:$FLUTTER_ROOT/bin:$FLUTTER_ROOT/bin/cache/dart-sdk/bin"
 
+COPY --chown=flutter:flutter ./script/docker_linux_entrypoint.sh "$HOME/docker_entrypoint.sh"
+RUN chmod +x "$HOME/docker_entrypoint.sh"
+
+ENTRYPOINT [ "/home/flutter/docker_entrypoint.sh" ]
+
+#-----------------------------------------------
+#-----------------------------------------------
+#-----------------------------------------------
+
+# Images take the SDK with COPY --link, so its layer is one blob shared by every
+# image and survives changes to the Platform toolchain layers below it.
+FROM base AS flutter-sdk
+
+SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
+
 ARG flutter_version
 
 RUN git clone \
@@ -80,25 +95,42 @@ RUN git clone \
     --no-enable-macos-desktop \
     && flutter doctor
 
-COPY --chown=flutter:flutter ./script/docker_linux_entrypoint.sh "$HOME/docker_entrypoint.sh"
-RUN chmod +x "$HOME/docker_entrypoint.sh"
-
-ENTRYPOINT [ "/home/flutter/docker_entrypoint.sh" ]
-
 #-----------------------------------------------
 #-----------------------------------------------
 #-----------------------------------------------
 
-FROM flutter AS fastlane
+# Platform toolchain layers come first, lowest churn first, so a Flutter bump
+# re-pulls only the SDK copy and the layers after it.
+FROM base AS android
 
 SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
+
+# Passed in rather than discovered at runtime, which moby/moby#29110 still blocks.
+ARG android_java_version
+ENV ANDROID_HOME="$SDK_ROOT/android-sdk" \
+    JAVA_HOME="/usr/lib/jvm/java-${android_java_version}-openjdk-amd64"
+ENV PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$HOME/.local/bin"
+
+# renovate: depName=openjdk-21-jdk-headless
+ARG OPENJDK_21_JDK_HEADLESS_VERSION="21.0.13.1+2-1~deb13u1"
+# renovate: depName=sudo
+ARG SUDO_VERSION="1.9.16p2-3+deb13u5"
+
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+    # JDK, not JRE: the Android build needs jlink
+    "openjdk-${android_java_version}-jdk-headless=$OPENJDK_21_JDK_HEADLESS_VERSION" \
+    # To allow changing ownership in GitLab CI /builds
+    sudo="$SUDO_VERSION" \
+    && rm -rf /var/lib/apt/lists/* \
+    && echo "flutter ALL= NOPASSWD:/bin/chown -R flutter /builds, /bin/chown -R flutter /builds/*" >> /etc/sudoers.d/flutter
 
 # renovate: depName=ruby-full
 ARG RUBY_VERSION="1:3.3"
 # renovate: depName=build-essential
 ARG BUILD_ESSENTIAL_VERSION="12.12"
 
-USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
     # Fastlane dependencies
@@ -107,6 +139,40 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 USER flutter:flutter
+WORKDIR "$HOME"
+
+ARG android_cmdline_tools_version
+
+# Only provides an sdkmanager to install the pinned version; never shipped.
+ARG bootstrap_cmdline_tools_url="https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip"
+ARG bootstrap_cmdline_tools_sha1="040d3996a65543d22ec4bf73e4c37aa37a8d4af4"
+
+RUN mkdir -p "$ANDROID_HOME" "$HOME/.android" \
+    && touch "$HOME/.android/repositories.cfg" \
+    && bootstrap_dir="$(mktemp -d)" \
+    && curl -fsSLo "$bootstrap_dir/cmdline-tools.zip" "$bootstrap_cmdline_tools_url" \
+    && echo "$bootstrap_cmdline_tools_sha1  $bootstrap_dir/cmdline-tools.zip" | sha1sum -c - \
+    && unzip -q "$bootstrap_dir/cmdline-tools.zip" -d "$bootstrap_dir" \
+    && (yes || true) | "$bootstrap_dir/cmdline-tools/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses \
+    && "$bootstrap_dir/cmdline-tools/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "cmdline-tools;$android_cmdline_tools_version" \
+    && rm -r "$bootstrap_dir" \
+    && mv "$ANDROID_HOME/cmdline-tools/$android_cmdline_tools_version" "$ANDROID_HOME/cmdline-tools/latest" \
+    # Without this, every sdkmanager run warns that cmdline-tools sits in an inconsistent location.
+    && rm "$ANDROID_HOME/cmdline-tools/latest/package.xml" \
+    && sdkmanager --update
+
+# One layer per large SDK package, so pulls fetch them in parallel and a bump
+# re-pulls only its own layer.
+ARG android_ndk_version
+RUN sdkmanager "ndk;$android_ndk_version"
+
+ARG cmake_version
+RUN sdkmanager "cmake;$cmake_version"
+
+ARG android_build_tools_version
+ARG android_platform_versions
+RUN sdkmanager "platform-tools" "build-tools;$android_build_tools_version" \
+    && for version in $android_platform_versions; do sdkmanager "platforms;android-$version"; done
 
 ENV RUBY_ROOT="$SDK_ROOT/ruby"
 ENV GEM_HOME="$RUBY_ROOT"
@@ -125,91 +191,9 @@ ARG fastlane_version
 RUN gem install --no-document --version "$fastlane_version" fastlane \
     && gem install --no-document multi_json
 
-#-----------------------------------------------
-#-----------------------------------------------
-#-----------------------------------------------
+COPY --link --from=flutter-sdk --chown=1001:1001 /home/flutter /home/flutter
 
-FROM fastlane AS android
-
-SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
-
-# Passed in rather than discovered at runtime, which moby/moby#29110 still blocks.
-ARG android_java_version
-ENV ANDROID_HOME="$SDK_ROOT/android-sdk" \
-    JAVA_HOME="/usr/lib/jvm/java-${android_java_version}-openjdk-amd64"
-ENV PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$HOME/.local/bin"
-
-# renovate: depName=openjdk-21-jdk-headless
-ARG OPENJDK_21_JDK_HEADLESS_VERSION="21.0.13.1+2-1~deb13u1"
-# renovate: depName=sudo
-ARG SUDO_VERSION="1.9.16p2-3+deb13u5"
-
-USER root
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-    # For Android x86 emulators
-    # libxtst6=2:1.2.3-1build4 \
-    # libnss3-dev=2:3.68.2-0ubuntu1.1 \
-    # libnspr4=2:4.32-3build1 \
-    # libxss1=1:1.2.3-1build2 \
-    # libasound2=1.2.6.1-1ubuntu1 \
-    # libatk-bridge2.0-0=2.38.0-3 \
-    # libgtk-3-0=3.24.33-1ubuntu2 \
-    # libgdk-pixbuf2.0-0=2.40.2-2build4 \
-    # JDK, not JRE: the Android build needs jlink
-    "openjdk-${android_java_version}-jdk-headless=$OPENJDK_21_JDK_HEADLESS_VERSION" \
-    # To allow changing ownership in GitLab CI /builds
-    sudo="$SUDO_VERSION" \
-    && rm -rf /var/lib/apt/lists/* \
-    && echo "flutter ALL= NOPASSWD:/bin/chown -R flutter /builds, /bin/chown -R flutter /builds/*" >> /etc/sudoers.d/flutter
-
-USER flutter:flutter
-WORKDIR "$HOME"
-
-ARG android_cmdline_tools_version
-ARG android_build_tools_version
-ARG android_platform_versions
-ARG android_ndk_version
-ARG cmake_version
-
-# Only provides an sdkmanager to install the pinned version; never shipped.
-ARG bootstrap_cmdline_tools_url="https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip"
-ARG bootstrap_cmdline_tools_sha1="040d3996a65543d22ec4bf73e4c37aa37a8d4af4"
-
-RUN mkdir -p "$ANDROID_HOME" \
-    && chown -R flutter:flutter "$ANDROID_HOME" \
-    && bootstrap_dir="$(mktemp -d)" \
-    && curl -fsSLo "$bootstrap_dir/cmdline-tools.zip" "$bootstrap_cmdline_tools_url" \
-    && echo "$bootstrap_cmdline_tools_sha1  $bootstrap_dir/cmdline-tools.zip" | sha1sum -c - \
-    && unzip -q "$bootstrap_dir/cmdline-tools.zip" -d "$bootstrap_dir" \
-    && (yes || true) | "$bootstrap_dir/cmdline-tools/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses \
-    && "$bootstrap_dir/cmdline-tools/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "cmdline-tools;$android_cmdline_tools_version" \
-    && rm -r "$bootstrap_dir" \
-    && mv "$ANDROID_HOME/cmdline-tools/$android_cmdline_tools_version" "$ANDROID_HOME/cmdline-tools/latest" \
-    # Without this, every sdkmanager run warns that cmdline-tools sits in an inconsistent location.
-    && rm "$ANDROID_HOME/cmdline-tools/latest/package.xml" \
-    # Installing deprecated Android SDK Tools (revision: 26.1.1)
-    # Because Flutter always downloads it, even when it's not necessary, with log: "Install Android SDK Tools (revision: 26.1.1)"
-    # && curl -o android-sdk-tools.zip https://dl.google.com/android/repository/sdk-tools-linux-4333796.zip \
-    # && mkdir -p "$ANDROID_HOME/" \
-    # && unzip -q android-sdk-tools.zip -d "$ANDROID_HOME/" \
-    # && rm android-sdk-tools.zip \
-    # && mkdir -p "$HOME/.local/bin" \
-    # && curl -o "$HOME/.local/bin/android-wait-for-emulator" https://raw.githubusercontent.com/travis-ci/travis-cookbooks/master/community-cookbooks/android-sdk/files/default/android-wait-for-emulator \
-    # && chmod +x "$HOME/.local/bin/android-wait-for-emulator" \
-    && touch "$HOME/.android/repositories.cfg" \
-    # && sdkmanager platform-tools \
-    && mkdir -p "$HOME/.android" \
-    # && touch "$HOME/.android/repositories.cfg" \
-    # && if [ "$(uname -m)" = "x86_64" ] ; then sdkmanager emulator ; fi \
-    && sdkmanager --update \
-    && (yes || true) | sdkmanager \
-    "platform-tools" \
-    "build-tools;$android_build_tools_version" \
-    "ndk;$android_ndk_version" \
-    "cmake;$cmake_version" \
-    && for version in $android_platform_versions; do (yes || true) | sdkmanager "platforms;android-$version"; done \
-    && flutter config --enable-android \
+RUN flutter config --enable-android \
     && (yes || true) | flutter doctor --android-licenses \
     && flutter precache --android
 
@@ -228,12 +212,13 @@ RUN flutter create build_app \
 #-----------------------------------------------
 #-----------------------------------------------
 
-# Minimal web image: branches from `flutter` (not `fastlane`/`android`), so it
-# carries no Ruby, JDK, or Android SDK. Opts into web, mirroring how the
-# `android` stage opts into Android.
-FROM flutter AS web
+# Minimal web image: carries no Ruby, JDK, or Android SDK. Opts into web,
+# mirroring how the `android` stage opts into Android.
+FROM base AS web
 
 SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
+
+COPY --link --from=flutter-sdk --chown=1001:1001 /home/flutter /home/flutter
 
 # Enable web and predownload the web engine artifacts so `flutter build web`
 # runs in the container without any runtime download.
@@ -244,9 +229,7 @@ RUN flutter config --enable-web \
 #-----------------------------------------------
 #-----------------------------------------------
 
-# Linux desktop image: branches from `flutter` so it shares the same rootless
-# user, SDK paths, analytics defaults, and entrypoint as Android and web.
-FROM flutter AS linux
+FROM base AS linux
 
 SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
 
@@ -273,6 +256,8 @@ RUN apt-get update \
 
 USER flutter:flutter
 WORKDIR "$HOME"
+
+COPY --link --from=flutter-sdk --chown=1001:1001 /home/flutter /home/flutter
 
 # Predownload the Linux engine and compile the generated app once so a broken
 # or incomplete desktop toolchain fails while the image is built.

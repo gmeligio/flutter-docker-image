@@ -1,22 +1,4 @@
 services:
-  flutter:
-    build:
-      dockerfile: ./android.Dockerfile
-      target: flutter
-      args:
-        flutter_version: $FLUTTER_VERSION
-    environment:
-      ENABLE_ANALYTICS: $ENABLE_ANALYTICS
-  
-  fastlane:
-    build:
-      target: fastlane
-      args:
-        flutter_version: $FLUTTER_VERSION
-        fastlane_version: $FASTLANE_VERSION
-    environment:
-      ENABLE_ANALYTICS: $ENABLE_ANALYTICS
-  
   android:
     build:
       dockerfile: ./android.Dockerfile

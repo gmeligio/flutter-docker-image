@@ -99,7 +99,6 @@ Every workflow MUST satisfy:
 
 ## Dockerfile stages
 
-1. `flutter` stage has only the dependencies required to install flutter and common tools used by flutter internal commands, like `git`.
-2. `fastlane` stage installs Ruby and the build tools fastlane needs, then installs the fastlane gem.
-3. `android` stage has the dependencies required to install the Android SDK and to develop Flutter apps for Android.
-4. `linux` stage installs the Linux desktop toolchain and pre-caches the Linux engine.
+1. `base` stage has the OS packages Flutter needs, like `git`, the `flutter` user and the entrypoint.
+2. `flutter-sdk` stage clones and configures Flutter. Images take it with `COPY --link`, so the Flutter layer is one blob shared by every image.
+3. `android`, `web` and `linux` stages each install their **Platform toolchain** first, then copy in Flutter and pre-cache its engine for their platform. A Flutter bump then reuses every toolchain layer.
