@@ -65,8 +65,9 @@ ENTRYPOINT [ "/home/flutter/docker_entrypoint.sh" ]
 #-----------------------------------------------
 #-----------------------------------------------
 
-# Images take the SDK with COPY --link, so its layer is one blob shared by every
-# image and survives changes to the Platform toolchain layers below it.
+# Flutter writes its settings, telemetry config and tool packages to $HOME, so
+# images copy all of it. COPY --link keeps that layer's digest when a Platform
+# toolchain below it changes.
 FROM base AS flutter-sdk
 
 SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
@@ -99,8 +100,8 @@ RUN git clone \
 #-----------------------------------------------
 #-----------------------------------------------
 
-# Platform toolchain layers come first, lowest churn first, so a Flutter bump
-# re-pulls only the SDK copy and the layers after it.
+# The Platform toolchain comes first, lowest churn first, so a Flutter bump
+# re-pulls only the Flutter copy and the layers after it.
 FROM base AS android
 
 SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
@@ -161,8 +162,7 @@ RUN mkdir -p "$ANDROID_HOME" "$HOME/.android" \
     && rm "$ANDROID_HOME/cmdline-tools/latest/package.xml" \
     && sdkmanager --update
 
-# One layer per large SDK package, so pulls fetch them in parallel and a bump
-# re-pulls only its own layer.
+# One layer per SDK package, so a bump re-pulls only its own layer.
 ARG android_ndk_version
 RUN sdkmanager "ndk;$android_ndk_version"
 
@@ -170,9 +170,12 @@ ARG cmake_version
 RUN sdkmanager "cmake;$cmake_version"
 
 ARG android_build_tools_version
+RUN sdkmanager "build-tools;$android_build_tools_version"
+
 ARG android_platform_versions
-RUN sdkmanager "platform-tools" "build-tools;$android_build_tools_version" \
-    && for version in $android_platform_versions; do sdkmanager "platforms;android-$version"; done
+RUN for version in $android_platform_versions; do sdkmanager "platforms;android-$version"; done
+
+RUN sdkmanager "platform-tools"
 
 ENV RUBY_ROOT="$SDK_ROOT/ruby"
 ENV GEM_HOME="$RUBY_ROOT"

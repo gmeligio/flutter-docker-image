@@ -100,5 +100,5 @@ Every workflow MUST satisfy:
 ## Dockerfile stages
 
 1. `base` stage has the OS packages Flutter needs, like `git`, the `flutter` user and the entrypoint.
-2. `flutter-sdk` stage clones and configures Flutter. Images take it with `COPY --link`, so the Flutter layer is one blob shared by every image.
-3. `android`, `web` and `linux` stages each install their **Platform toolchain** first, then copy in Flutter and pre-cache its engine for their platform. A Flutter bump then reuses every toolchain layer.
+2. `flutter-sdk` stage clones and configures Flutter.
+3. `android`, `web` and `linux` stages each install their **Platform toolchain** first, then copy in Flutter with `COPY --link` and download its engine for their platform. A Flutter bump then reuses the Platform toolchain's layers, and a Platform toolchain bump reuses the Flutter layer.
