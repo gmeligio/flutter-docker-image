@@ -18,3 +18,7 @@ docker buildx imagetools inspect gmeligio/<image>:<version> --format '{{ json .S
 ```
 
 It lists the Debian packages and what is detected by language (Java archives, Ruby gems, Python packages), but not the Flutter SDK, Android SDK components or NDK as products. trivy skips its Debian packages when given the SPDX file, so scan the image itself with trivy.
+
+## Why there is no iOS or macOS image?
+
+Flutter builds iOS and macOS apps only on macOS ([`build ios`](https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/commands/build_ios.dart), [`build macos`](https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/commands/build_macos.dart)). Apple licenses Xcode and macOS for Apple hardware only and forbids redistributing them ([Apple software licenses](https://www.apple.com/legal/sla/)), so neither can ship in a container image. `flutter test` runs in every image; use a macOS runner such as GitHub's `macos-latest` for iOS and macOS builds.
