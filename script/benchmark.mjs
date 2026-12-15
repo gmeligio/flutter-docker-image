@@ -174,13 +174,17 @@ const hostedSentence = (ratios, excepted) => {
   return `On GitHub-hosted runners, ${speed}, with a pinned toolchain${except}.`
 }
 
+const firstPullRatio = (image) => ratio(firstBuildSeconds(image), image.bareSeconds)
+const warmRatio = (image) => ratio(image.buildSeconds, image.bareSeconds)
+const than = (value) => (label(value) ? `${label(value)} than` : 'as fast as')
+
 export const headline = (benchmark, names) => {
   const images = present(benchmark, names).map((name) => [name, benchmark.images[name]])
-  const hosted = images.filter(([, image]) => hostedRatio(image) != null)
-  const excepted = hosted.filter(([, image]) => slower(hostedRatio(image))).map(([name]) => name)
-  const kept = hosted.filter(([name]) => !excepted.includes(name)).map(([, image]) => hostedRatio(image))
-  const firstPull = known(images.map(([, image]) => ratio(firstBuildSeconds(image), image.bareSeconds)))
-  const warm = known(images.map(([, image]) => ratio(image.buildSeconds, image.bareSeconds)))
+  const hosted = images.map(([name, image]) => [name, hostedRatio(image)]).filter(([, r]) => r != null)
+  const excepted = hosted.filter(([, r]) => slower(r)).map(([name]) => name)
+  const kept = hosted.filter(([, r]) => !slower(r)).map(([, r]) => r)
+  const firstPull = known(images.map(([, image]) => firstPullRatio(image)))
+  const warm = known(images.map(([, image]) => warmRatio(image)))
   return [
     hostedSentence(kept, excepted),
     firstPull.length > 0 && warm.length > 0 &&
@@ -190,23 +194,16 @@ export const headline = (benchmark, names) => {
 
 export const imageHeadline = (benchmark, name) => {
   const image = benchmark.images[name]
-  const firstPull = ratio(firstBuildSeconds(image), image.bareSeconds)
-  const warm = ratio(image.buildSeconds, image.bareSeconds)
+  const [firstPull, warm, r] = [firstPullRatio(image), warmRatio(image), hostedRatio(image)]
   const bare = firstPull != null && warm != null &&
     `On a bare runner, ${times(firstPull)} faster on first pull and ${times(warm)} on a warm runner.`
-  const r = hostedRatio(image)
-  if (r == null) return bare || null
-  if (slower(r)) {
-    const pull = image.sizeBytes == null ? '' : ` because of the ${size(image.sizeBytes)} pull`
-    return [bare, `On GitHub-hosted runners, ${label(r)} than \`subosito/flutter-action\`${pull}.`].filter(Boolean).join(' ')
-  }
-  const speed = label(r) ? `${label(r)} than` : 'as fast as'
-  return [`On GitHub-hosted runners, ${speed} \`subosito/flutter-action\`, with a pinned toolchain.`, bare].filter(Boolean).join(' ')
+  const tail = !slower(r) ? ', with a pinned toolchain' : image.sizeBytes == null ? '' : ` because of the ${size(image.sizeBytes)} pull`
+  const hosted = r != null && `On GitHub-hosted runners, ${than(r)} \`subosito/flutter-action\`${tail}.`
+  return (slower(r) ? [bare, hosted] : [hosted, bare]).filter(Boolean).join(' ') || null
 }
 
 const against = (seconds, baselineSeconds, baseline) => {
-  const text = label(ratio(seconds, baselineSeconds))
-  return `${text ? `${text} than` : 'as fast as'} ${baseline} (${duration(baselineSeconds)})`
+  return `${than(ratio(seconds, baselineSeconds))} ${baseline} (${duration(baselineSeconds)})`
 }
 
 export const imageSummary = (benchmark, name) => {
