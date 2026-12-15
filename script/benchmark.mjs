@@ -133,7 +133,7 @@ const bareCell = (name, image) => `${cell(image.bareSeconds)}${name === 'flutter
 
 export const hostedTable = (benchmark, names) =>
   table(
-    ['Image', '`subosito/flutter-action`', 'Pulled image'],
+    ['Image', '`subosito/flutter-action`', 'First pull'],
     present(benchmark, names).map((name) => {
       const image = benchmark.images[name]
       return [name, cell(image.hostedSeconds), ...imageCells(image.hostedSeconds, [firstBuildSeconds(image)])]
@@ -142,33 +142,68 @@ export const hostedTable = (benchmark, names) =>
 
 export const bareTable = (benchmark, names) =>
   table(
-    ['Image', 'Bare runner', 'Pulled image', 'Warm runner'],
+    ['Image', 'Bare runner', 'First pull', 'Warm runner'],
     present(benchmark, names).map((name) => {
       const image = benchmark.images[name]
       return [name, bareCell(name, image), ...imageCells(image.bareSeconds, [firstBuildSeconds(image), image.buildSeconds])]
     }),
   )
 
-const ratiosOf = (benchmark, names, pairs) =>
-  present(benchmark, names)
-    .flatMap((name) => pairs(benchmark.images[name]).map(([seconds, baseline]) => ratio(seconds, baseline)))
-    .filter((value) => value != null)
+const slower = (value) => label(value)?.endsWith('slower') ?? false
+
+const hostedRatio = (image) => ratio(firstBuildSeconds(image), image.hostedSeconds)
+
+const platform = (name) => name.replace(/^flutter-(.)/, (_, letter) => letter.toUpperCase())
+
+const range = (values) => {
+  const [low, high] = [Math.min(...values), Math.max(...values)].map(times)
+  return low === high ? low : `${low} to ${high}`
+}
+
+const known = (values) => values.filter((value) => value != null)
+
+const hostedSentence = (ratios, excepted) => {
+  if (ratios.length === 0) return excepted.length ? 'On GitHub-hosted runners, slower than `subosito/flutter-action`.' : null
+  const best = Math.max(...ratios)
+  const speed = !faster(best)
+    ? 'as fast as `subosito/flutter-action`'
+    : ratios.every(faster)
+      ? `up to ${times(best)} faster than \`subosito/flutter-action\``
+      : `as fast as \`subosito/flutter-action\` or up to ${times(best)} faster`
+  const except = excepted.length ? ` (except ${excepted.map(platform).join(', ')})` : ''
+  return `On GitHub-hosted runners, ${speed}, with a pinned toolchain${except}.`
+}
+
+const firstPullRatio = (image) => ratio(firstBuildSeconds(image), image.bareSeconds)
+const warmRatio = (image) => ratio(image.buildSeconds, image.bareSeconds)
+const than = (value) => (label(value) ? `${label(value)} than` : 'as fast as')
 
 export const headline = (benchmark, names) => {
-  const hosted = ratiosOf(benchmark, names, (image) => [[firstBuildSeconds(image), image.hostedSeconds]])
-  const bare = ratiosOf(benchmark, names, (image) => [[firstBuildSeconds(image), image.bareSeconds], [image.buildSeconds, image.bareSeconds]])
-  const best = Math.max(...hosted)
+  const images = present(benchmark, names).map((name) => [name, benchmark.images[name]])
+  const hosted = images.map(([name, image]) => [name, hostedRatio(image)]).filter(([, r]) => r != null)
+  const excepted = hosted.filter(([, r]) => slower(r)).map(([name]) => name)
+  const kept = hosted.filter(([, r]) => !slower(r)).map(([, r]) => r)
+  const firstPull = known(images.map(([, image]) => firstPullRatio(image)))
+  const warm = known(images.map(([, image]) => warmRatio(image)))
   return [
-    hosted.length > 0 && (faster(best)
-      ? `On GitHub-hosted runners, up to ${times(best)} faster than \`subosito/flutter-action\`, with a pinned toolchain.`
-      : 'On GitHub-hosted runners, about as fast as `subosito/flutter-action`, with a pinned toolchain.'),
-    bare.length > 0 && `On a bare runner, ${times(Math.min(...bare))} to ${times(Math.max(...bare))} faster.`,
+    hostedSentence(kept, excepted),
+    firstPull.length > 0 && warm.length > 0 &&
+      `On a bare runner, ${range(firstPull)} faster on first pull and up to ${times(Math.max(...warm))} on a warm runner.`,
   ].filter(Boolean).join(' ')
 }
 
+export const imageHeadline = (benchmark, name) => {
+  const image = benchmark.images[name]
+  const [firstPull, warm, r] = [firstPullRatio(image), warmRatio(image), hostedRatio(image)]
+  const bare = firstPull != null && warm != null &&
+    `On a bare runner, ${times(firstPull)} faster on first pull and ${times(warm)} on a warm runner.`
+  const tail = !slower(r) ? ', with a pinned toolchain' : image.sizeBytes == null ? '' : ` because of the ${size(image.sizeBytes)} pull`
+  const hosted = r != null && `On GitHub-hosted runners, ${than(r)} \`subosito/flutter-action\`${tail}.`
+  return (slower(r) ? [bare, hosted] : [hosted, bare]).filter(Boolean).join(' ') || null
+}
+
 const against = (seconds, baselineSeconds, baseline) => {
-  const text = label(ratio(seconds, baselineSeconds))
-  return `${text ? `${text} than` : 'as fast as'} ${baseline} (${duration(baselineSeconds)})`
+  return `${than(ratio(seconds, baselineSeconds))} ${baseline} (${duration(baselineSeconds)})`
 }
 
 export const imageSummary = (benchmark, name) => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bareTable, headline, hostedTable, imageSummary, record, releaseNotes } from './benchmark.mjs'
+import { bareTable, headline, hostedTable, imageHeadline, imageSummary, record, releaseNotes } from './benchmark.mjs'
 
 const at = (seconds) => new Date(Date.UTC(2026, 11, 10, 12, 0, seconds)).toISOString().replace('.000', '')
 
@@ -80,9 +80,9 @@ const measured = {
   },
 }
 
-test('hostedTable compares the pulled image with flutter-action, and shows a time near 1.0× without a multiplier', () => {
+test('hostedTable compares the first pull with flutter-action, and shows a time near 1.0× without a multiplier', () => {
   assert.equal(hostedTable(measured, ['flutter-android', 'flutter-linux', 'flutter-windows']), [
-    '| Image | `subosito/flutter-action` | Pulled image |',
+    '| Image | `subosito/flutter-action` | First pull |',
     '| --- | --- | --- |',
     '| flutter-android | 3m39s | 3m48s |',
     '| flutter-linux | 1m20s | **55s (1.5× faster)** |',
@@ -90,26 +90,54 @@ test('hostedTable compares the pulled image with flutter-action, and shows a tim
   ].join('\n'))
 })
 
-test('bareTable compares the pulled image and the warm runner with a bare runner, and bolds the fastest', () => {
+test('bareTable compares the first pull and the warm runner with a bare runner, and bolds the fastest', () => {
   assert.equal(bareTable(measured, ['flutter-android', 'flutter-windows']), [
-    '| Image | Bare runner | Pulled image | Warm runner |',
+    '| Image | Bare runner | First pull | Warm runner |',
     '| --- | --- | --- | --- |',
     '| flutter-android | 7m30s | 3m48s (2.0× faster) | **2m45s (2.7× faster)** |',
     '| flutter-windows | 33m46s¹ | 12m29s (2.7× faster) | **1m10s (29× faster)** |',
   ].join('\n'))
 })
 
-test('headline gives the best hosted multiplier and the bare runner range', () => {
+test('headline gives the best hosted multiplier, names the images slower than flutter-action, and splits first pull from warm runner', () => {
   assert.equal(
     headline(measured, ['flutter-android', 'flutter-linux', 'flutter-windows']),
-    'On GitHub-hosted runners, up to 1.5× faster than `subosito/flutter-action`, with a pinned toolchain. On a bare runner, 2.0× to 29× faster.',
+    'On GitHub-hosted runners, as fast as `subosito/flutter-action` or up to 1.5× faster, with a pinned toolchain (except Windows). On a bare runner, 2.0× to 3.9× faster on first pull and up to 29× on a warm runner.',
   )
 })
 
-test('headline says about as fast when no image beats flutter-action', () => {
+test('headline says as fast when no image beats flutter-action', () => {
   assert.equal(
     headline(measured, ['flutter-android']),
-    'On GitHub-hosted runners, about as fast as `subosito/flutter-action`, with a pinned toolchain. On a bare runner, 2.0× to 2.7× faster.',
+    'On GitHub-hosted runners, as fast as `subosito/flutter-action`, with a pinned toolchain. On a bare runner, 2.0× faster on first pull and up to 2.7× on a warm runner.',
+  )
+})
+
+test('headline still says the images are slower when none matches flutter-action', () => {
+  assert.equal(
+    headline(measured, ['flutter-windows']),
+    'On GitHub-hosted runners, slower than `subosito/flutter-action`. On a bare runner, 2.7× faster on first pull and up to 29× on a warm runner.',
+  )
+})
+
+test('imageHeadline says as fast when the image ties with flutter-action', () => {
+  assert.equal(
+    imageHeadline(measured, 'flutter-android'),
+    'On GitHub-hosted runners, as fast as `subosito/flutter-action`, with a pinned toolchain. On a bare runner, 2.0× faster on first pull and 2.7× on a warm runner.',
+  )
+})
+
+test('imageHeadline leads with flutter-action when the image beats it on GitHub-hosted runners', () => {
+  assert.equal(
+    imageHeadline(measured, 'flutter-linux'),
+    'On GitHub-hosted runners, 1.5× faster than `subosito/flutter-action`, with a pinned toolchain. On a bare runner, 3.9× faster on first pull and 7.4× on a warm runner.',
+  )
+})
+
+test('imageHeadline leads with the bare runner and names the pull when the image is slower than flutter-action', () => {
+  assert.equal(
+    imageHeadline(measured, 'flutter-windows'),
+    'On a bare runner, 2.7× faster on first pull and 29× on a warm runner. On GitHub-hosted runners, 4.0× slower than `subosito/flutter-action` because of the 6.6 GiB pull.',
   )
 })
 
