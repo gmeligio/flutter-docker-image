@@ -176,9 +176,10 @@ jobs:
           push: true
           sbom: true
           provenance: mode=max
-          # Read-only reuse of the cache the release PR just wrote, so the
-          # Platform toolchain keeps its layer digests and users skip re-pulling it.
-          cache-from: type=registry,ref=ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:buildcache
+          # Scope the gha cache per image so the matrix legs don't share
+          # (and clobber) one cache key.
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           labels: ${{ steps.metadata.outputs.labels }}
           tags: ${{ steps.metadata.outputs.tags }}
 
