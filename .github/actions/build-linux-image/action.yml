@@ -73,6 +73,9 @@ runs:
         cache-to: ${{ inputs.cache-to }}
         push: ${{ inputs.push }}
         load: ${{ inputs.load }}
+        # zstd per docs/adr/0002. Push only: buildx rejects --load with an image
+        # output. force-compression recompresses layers reused from the gzip caches.
+        outputs: ${{ inputs.push == 'true' && 'type=image,oci-mediatypes=true,compression=zstd,force-compression=true' || '' }}
         sbom: ${{ inputs.sbom }}
         provenance: ${{ inputs.provenance }}
         # Android-specific args are inert for the web and Linux targets.

@@ -22,3 +22,21 @@ It lists the Debian packages and what is detected by language (Java archives, Ru
 ## Why there is no iOS or macOS image?
 
 Flutter builds iOS and macOS apps only on macOS ([`build ios`](https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/commands/build_ios.dart), [`build macos`](https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/commands/build_macos.dart)). Apple licenses Xcode and macOS for Apple hardware only and forbids redistributing them ([Apple software licenses](https://www.apple.com/legal/sla/)), so neither can ship in a container image. `flutter test` runs in every image; use a macOS runner such as GitHub's `macos-latest` for iOS and macOS builds.
+
+## Why do the Linux images need Docker Engine 23 or newer?
+
+The Linux images are published with zstd-compressed layers, which pull about 30% faster than gzip ([decision](adr/0002-zstd-layers-set-the-minimum-container-runtime.md)). Pulling them needs a container runtime that reads zstd:
+
+| Runtime | First version that pulls zstd | Released |
+| --- | --- | --- |
+| containerd | [1.5.0](https://github.com/containerd/containerd/releases/tag/v1.5.0) | 2021-05 |
+| Docker Engine | [23.0.0](https://github.com/moby/moby/releases/tag/v23.0.0) | 2023-02 |
+| Podman | [5.1.0](https://github.com/containers/podman/releases/tag/v5.1.0) | 2024-05 |
+
+kaniko 1.24.0 builds `FROM` them too. Older Docker Engines fail with:
+
+```text
+failed to register layer: ApplyLayer exit status 1 stdout:  stderr: archive/tar: invalid tar header
+```
+
+Upgrade the runtime, or pin a tag published before the switch: those keep gzip layers. The Windows image keeps gzip layers.
