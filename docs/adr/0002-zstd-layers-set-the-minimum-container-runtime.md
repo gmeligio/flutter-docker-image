@@ -1,6 +1,6 @@
 # zstd layers set the minimum container runtime
 
-Linux images are published with zstd-compressed layers, which requires [Docker Engine 23+](https://github.com/moby/moby/releases/tag/v23.0.0) (Feb 2023) or [containerd 1.5+](https://github.com/containerd/containerd/releases/tag/v1.5.0) (May 2021) to pull. On `ubuntu-26.04`, a 3.01 GB gzip flutter-android pulled in a median 57.1 s; the same image as zstd (2.89 GB) pulled in 39.6 s, 31% faster over 3 runs, almost all of it from faster unpacking ([measurement](https://github.com/gmeligio/flutter-docker-image/issues/675#issuecomment-7749784419)). Docker 20.10 and older cannot pull it.
+Linux images are published with zstd-compressed layers, which requires [Docker Engine 23+](https://github.com/moby/moby/releases/tag/v23.0.0) (Feb 2023) or [containerd 1.5+](https://github.com/containerd/containerd/releases/tag/v1.5.0) (May 2021) to pull. On `ubuntu-26.04`, a 3.01 GB gzip flutter-android pulled in a median 57.1 s; the same image as zstd (2.89 GB) pulled in 39.6 s, 31% faster over 3 runs, almost all of it from faster unpacking ([measurement](https://github.com/gmeligio/flutter-docker-image/issues/675#issuecomment-7749784419)).
 
 ## Considered Options
 

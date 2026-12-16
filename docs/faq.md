@@ -32,12 +32,11 @@ The Linux images are published with zstd-compressed layers, which pulled about 3
 | containerd | [1.5.0](https://github.com/containerd/containerd/releases/tag/v1.5.0) | 2021-05 |
 | Docker Engine | [23.0.0](https://github.com/moby/moby/releases/tag/v23.0.0) | 2023-02 |
 | Podman | [5.1.0](https://github.com/containers/podman/releases/tag/v5.1.0) or earlier | 2024-05 |
-| Bitbucket Pipelines | Docker-in-Docker on Engine 25.0.5 ([since 2025-01](https://support.atlassian.com/bitbucket-cloud/kb/infrastructure-changes-in-bitbucket-pipelines/)) | 2024-03 |
 
-kaniko 1.24.0 builds `FROM` them too. Docker Engine 20.10 and older fail with:
+Bitbucket Pipelines' Docker-in-Docker runs Engine 25.0.5 [since 2025-01](https://support.atlassian.com/bitbucket-cloud/kb/infrastructure-changes-in-bitbucket-pipelines/), and kaniko 1.24.0 builds `FROM` them too. Docker Engine 20.10 and older fail with:
 
 ```text
 failed to register layer: ApplyLayer exit status 1 stdout:  stderr: archive/tar: invalid tar header
 ```
 
-Upgrade the runtime, or pin a tag published before the switch: those keep gzip layers. The Windows image keeps gzip layers.
+Upgrade the runtime, or pin a tag published before the switch: those keep gzip layers.
