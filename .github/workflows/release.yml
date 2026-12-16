@@ -139,18 +139,18 @@ jobs:
           tags: |
             type=raw,value=${{ env.FLUTTER_VERSION }}
 
-      - name: Set up Docker Buildx
-        if: steps.published.outputs.published == 'false'
-        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
-        with:
-          buildkitd-flags: --debug
-
       - name: Login to Docker Hub
         if: steps.published.outputs.published == 'false'
         uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        if: steps.published.outputs.published == 'false'
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+        with:
+          buildkitd-flags: --debug
 
       - name: Login to GitHub Container Registry
         if: steps.published.outputs.published == 'false'
