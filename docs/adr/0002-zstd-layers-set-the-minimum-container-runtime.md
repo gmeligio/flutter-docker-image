@@ -1,12 +1,13 @@
 # zstd layers set the minimum container runtime
 
-Linux images are published with zstd-compressed layers, which requires Docker Engine 23+ (Feb 2023), containerd 1.5+ (May 2021) or Podman 5.1+ to pull. On `ubuntu-26.04`, a 3.01 GB gzip flutter-android pulled in a median 57.1 s; the same image as zstd (2.89 GB) pulled in 39.6 s, 31% faster, almost all of it from faster unpacking ([measurement](https://github.com/gmeligio/flutter-docker-image/issues/675#issuecomment-7749784419)). Docker 20.10 and older cannot pull it, and every Docker release before 23 is end of life.
+Linux images are published with zstd-compressed layers, which requires [Docker Engine 23+](https://github.com/moby/moby/releases/tag/v23.0.0) (Feb 2023) or [containerd 1.5+](https://github.com/containerd/containerd/releases/tag/v1.5.0) (May 2021) to pull. On `ubuntu-26.04`, a 3.01 GB gzip flutter-android pulled in a median 57.1 s; the same image as zstd (2.89 GB) pulled in 39.6 s, 31% faster over 3 runs, almost all of it from faster unpacking ([measurement](https://github.com/gmeligio/flutter-docker-image/issues/675#issuecomment-7749784419)). Docker 20.10 and older cannot pull it.
 
 ## Considered Options
 
-- **gzip on the tag, zstd on a `-zstd` tag.** A second tag scheme on every image and double the pushes and attestations, for the sake of clients that are end of life.
+- **Keep gzip.** Every runtime pulls it, at the cost of the 31%.
+- **gzip on the tag, zstd on a `-zstd` tag.** A second tag scheme on every image and double the pushes and attestations, for the sake of Docker 20.10 and older.
 - **One index listing a gzip and a zstd image.** Old clients pick the first entry and keep working, but storage doubles in every registry ([Konflux ADR 0070](https://konflux-ci.dev/architecture/ADR/0070-dual-compression-for-container-builds/)). Kept as the fallback if a supported runtime fails.
-- **zstd level 19.** 2.68 GB, but no faster to pull than the default level and twice as slow to push.
+- **zstd level 19.** 2.68 GB, but no faster to pull than the default level and twice as slow to push (210 s vs 113 s, same measurement).
 
 ## Consequences
 

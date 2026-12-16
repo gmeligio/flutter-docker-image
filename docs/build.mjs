@@ -82,8 +82,8 @@ const ciSnippet = (image) =>
        `      image: ${ghcr(image.name)}`, '    steps:', '      - name: Checkout',
        '        uses: actions/checkout@v4', '      - name: Build', `        run: ${image.buildCommand}`, '```'].join('\n')
 
-const runtime = (link) =>
-  `The Linux images need Docker Engine 23+, containerd 1.5+ or Podman 5.1+ to pull ([why](${link.blob('docs/faq.md')}#why-do-the-linux-images-need-docker-engine-23-or-newer)).`
+const runtime = (subject, link) =>
+  `${subject} zstd-compressed layers, which need Docker Engine 23+ or containerd 1.5+ to pull ([supported runtimes](${link.blob('docs/faq.md')}#why-do-the-linux-images-need-docker-engine-23-or-newer)).`
 
 const about = (link) => `Each image is tagged with the Flutter version it ships (\`:${flutter}\`), there is no \`latest\` tag ([see more on the why](${link.blob('docs/faq.md')}#why-there-is-no-dynamic-tag-like-latest)). A new tag is published within a few days of each Flutter stable release; [watch releases](${ghUrl}/releases) (Watch → Custom → Releases) to get notified. All tools running in the image have analytics disabled and opt-in with \`ENABLE_ANALYTICS=true\`, and a rootless \`flutter:flutter\` user.
 
@@ -184,7 +184,7 @@ const readme = page(images, 'Flutter Docker Image', [
   `Minimal Docker images for building Flutter apps in Continuous Integration (CI), for Android, Web, Linux, and Windows platforms, with the SDK and toolchain predownloaded so \`flutter\` runs without extra downloads. ${tracking}`,
   benchmark && headline(benchmark, images.map((image) => image.name)),
   runExample(images[0]),
-  runtime(relativeLinks),
+  runtime('The Linux images have', relativeLinks),
   about(relativeLinks),
   ['## Running on CI', ...images.map((image) => `### ${image.name}\n\n${ciSnippet(image)}`), moreExamples(relativeLinks)].join('\n\n'),
   savings(images, relativeLinks),
@@ -210,7 +210,7 @@ for (const image of images) {
     `${image.shortDescription}, with the toolchain predownloaded so \`flutter\` runs without extra downloads. ${tracking}`,
     benchmark?.images[image.name] && imageHeadline(benchmark, image.name),
     runExample(image),
-    image.dockerfile !== 'windows' && runtime(absoluteLinks),
+    image.dockerfile !== 'windows' && runtime('This image has', absoluteLinks),
     about(absoluteLinks),
     `## Running on CI\n\n${ciSnippet(image)}\n\n${moreExamples(absoluteLinks)}`,
     imageSavings(image, absoluteLinks),

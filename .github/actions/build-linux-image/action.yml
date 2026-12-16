@@ -73,8 +73,8 @@ runs:
         cache-to: ${{ inputs.cache-to }}
         push: ${{ inputs.push }}
         load: ${{ inputs.load }}
-        # zstd per docs/adr/0002. Push only: buildx rejects --load with an image
-        # output. force-compression recompresses layers reused from the gzip caches.
+        # zstd per docs/adr/0002, on pushed images only: loaded ones never leave the
+        # runner. force-compression recompresses layers reused from the gzip caches.
         outputs: ${{ inputs.push == 'true' && 'type=image,oci-mediatypes=true,compression=zstd,force-compression=true' || '' }}
         sbom: ${{ inputs.sbom }}
         provenance: ${{ inputs.provenance }}

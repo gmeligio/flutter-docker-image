@@ -25,15 +25,16 @@ Flutter builds iOS and macOS apps only on macOS ([`build ios`](https://github.co
 
 ## Why do the Linux images need Docker Engine 23 or newer?
 
-The Linux images are published with zstd-compressed layers, which pull about 30% faster than gzip ([decision](adr/0002-zstd-layers-set-the-minimum-container-runtime.md)). Pulling them needs a container runtime that reads zstd:
+The Linux images are published with zstd-compressed layers, which pulled about 30% faster than gzip in [our test](https://github.com/gmeligio/flutter-docker-image/issues/675#issuecomment-7749784419) ([decision](adr/0002-zstd-layers-set-the-minimum-container-runtime.md)). Pulling them needs a container runtime that reads zstd:
 
-| Runtime | First version that pulls zstd | Released |
+| Runtime | Pulls zstd since | Released |
 | --- | --- | --- |
 | containerd | [1.5.0](https://github.com/containerd/containerd/releases/tag/v1.5.0) | 2021-05 |
 | Docker Engine | [23.0.0](https://github.com/moby/moby/releases/tag/v23.0.0) | 2023-02 |
-| Podman | [5.1.0](https://github.com/containers/podman/releases/tag/v5.1.0) | 2024-05 |
+| Podman | [5.1.0](https://github.com/containers/podman/releases/tag/v5.1.0) or earlier | 2024-05 |
+| Bitbucket Pipelines | Docker-in-Docker on Engine 25.0.5 ([since 2025-01](https://support.atlassian.com/bitbucket-cloud/kb/infrastructure-changes-in-bitbucket-pipelines/)) | 2024-03 |
 
-kaniko 1.24.0 builds `FROM` them too. Older Docker Engines fail with:
+kaniko 1.24.0 builds `FROM` them too. Docker Engine 20.10 and older fail with:
 
 ```text
 failed to register layer: ApplyLayer exit status 1 stdout:  stderr: archive/tar: invalid tar header

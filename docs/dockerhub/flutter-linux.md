@@ -12,7 +12,7 @@ On GitHub-hosted runners, 1.5× faster than `subosito/flutter-action`, with a pi
 docker run --rm -it ghcr.io/gmeligio/flutter-linux:3.50.3 flutter build linux
 ```
 
-The Linux images need Docker Engine 23+, containerd 1.5+ or Podman 5.1+ to pull ([why](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/faq.md#why-do-the-linux-images-need-docker-engine-23-or-newer)).
+This image has zstd-compressed layers, which need Docker Engine 23+ or containerd 1.5+ to pull ([supported runtimes](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/faq.md#why-do-the-linux-images-need-docker-engine-23-or-newer)).
 
 Each image is tagged with the Flutter version it ships (`:3.50.3`), there is no `latest` tag ([see more on the why](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/faq.md#why-there-is-no-dynamic-tag-like-latest)). A new tag is published within a few days of each Flutter stable release; [watch releases](https://github.com/gmeligio/flutter-docker-image/releases) (Watch → Custom → Releases) to get notified. All tools running in the image have analytics disabled and opt-in with `ENABLE_ANALYTICS=true`, and a rootless `flutter:flutter` user.
 
