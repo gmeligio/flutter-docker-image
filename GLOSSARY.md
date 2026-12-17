@@ -28,6 +28,10 @@ _Avoid_: Platforms, targets
 Everything a build for an image's platforms needs before any app exists, shipped inside the image so a build fetches none of it.
 _Avoid_: Precached, prebaked, offline image
 
+**Platform toolchain**:
+The part of an image's **Bundled toolchain** that does not depend on Flutter, such as the JDK and Android SDK for Android. Each image has its own; the web image has none.
+_Avoid_: Toolchain layers, non-Flutter dependencies
+
 **App dependency**:
 A package an app declares and fetches at build time, outside the image's **Bundled toolchain**.
 _Avoid_: Precached package
