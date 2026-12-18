@@ -1,10 +1,10 @@
 name: 'Build Linux Image'
 description: >-
   Builds an android.Dockerfile stage with the manifest build args, shared by
-  every Linux leg so they cannot drift. Reads the manifest from the env that
+  every Linux image build so they cannot drift. Reads the manifest from the env that
   script/setEnvironmentVariables.js exports.
 
-  Composite, not a reusable workflow: the legs need job-local state (ci.yml's
+  Composite, not a reusable workflow: the jobs need job-local state (ci.yml's
   loaded image, build.yml's steps.handoff/steps.metadata) that a job boundary
   would break.
 
@@ -94,8 +94,10 @@ runs:
           android_ndk_version=${{ env.ANDROID_NDK_VERSION }}
           cmake_version=${{ env.CMAKE_VERSION }}
 
+    # A GHCR hiccup must not fail a build that already pushed.
     - name: Report layer reuse
       if: inputs.push == 'true'
+      continue-on-error: true
       shell: bash
       env:
         REPOSITORY: ${{ inputs.repository }}

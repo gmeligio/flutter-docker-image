@@ -18,21 +18,21 @@ const sdk = { digest: 'sha256:sdk', size: 1_770_000_000 }
 const flutter = { digest: 'sha256:flutter', size: 1_200_000_000 }
 
 test('report counts only the layers missing from the cache source', () => {
-  const report = reuseReport({ built: [debian, sdk, { digest: 'sha256:new', size: 1_250_000_000 }], source: [debian, sdk, flutter], sourceTag: '3.50.2', release: false })
+  const report = reuseReport({ built: [debian, sdk, { digest: 'sha256:new', size: 1_250_000_000 }], source: [debian, sdk, flutter], sourceTag: '3.50.2', isRelease: false })
   assert.deepEqual(report, { summary: 'Re-pulls 1.25 GB of 3.05 GB vs 3.50.2' })
 })
 
 test('release warns when nothing above the Debian base was reused', () => {
   const built = [debian, { digest: 'sha256:sdk2', size: 1_770_000_000 }]
-  assert.deepEqual(reuseReport({ built, source: [debian, sdk], sourceTag: '3.50.2', release: true }), {
+  assert.deepEqual(reuseReport({ built, source: [debian, sdk], sourceTag: '3.50.2', isRelease: true }), {
     summary: 'Re-pulls 1.77 GB of 1.80 GB vs 3.50.2',
     warning: 'Reused no layer above the Debian base from 3.50.2',
   })
-  assert.equal(reuseReport({ built, source: [debian, sdk], sourceTag: '3.50.2', release: false }).warning, undefined)
+  assert.equal(reuseReport({ built, source: [debian, sdk], sourceTag: '3.50.2', isRelease: false }).warning, undefined)
 })
 
 test('without a cache source everything is re-pulled', () => {
-  assert.deepEqual(reuseReport({ built: [debian, sdk], source: [], sourceTag: undefined, release: true }), {
+  assert.deepEqual(reuseReport({ built: [debian, sdk], source: [], sourceTag: undefined, isRelease: true }), {
     summary: 'Re-pulls 1.80 GB of 1.80 GB: no Cache source',
     warning: 'Reused no layer above the Debian base: no Cache source',
   })

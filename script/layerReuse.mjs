@@ -7,15 +7,15 @@
 import { appendFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-const release = (tag) => tag.match(/^(\d+)\.(\d+)\.(\d+)$/)?.slice(1).map(Number)
+const semver = (tag) => tag.match(/^(\d+)\.(\d+)\.(\d+)$/)?.slice(1).map(Number)
 
 const compare = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
 
 export const cacheSource = (tags, version) => {
-  const target = release(version)
+  const target = semver(version)
   return tags
-    .filter((tag) => release(tag) && compare(release(tag), target) <= 0)
-    .sort((a, b) => compare(release(a), release(b)))
+    .filter((tag) => semver(tag) && compare(semver(tag), target) <= 0)
+    .sort((a, b) => compare(semver(a), semver(b)))
     .at(-1)
 }
 
@@ -23,13 +23,14 @@ const sum = (layers) => layers.reduce((total, layer) => total + layer.size, 0)
 
 const gb = (bytes) => `${(bytes / 1e9).toFixed(2)} GB`
 
-export const reuseReport = ({ built, source, sourceTag, release }) => {
+export const reuseReport = ({ built, source, sourceTag, isRelease }) => {
   const reused = new Set(source.map((layer) => layer.digest))
   const missing = built.filter((layer) => !reused.has(layer.digest))
-  const against = sourceTag ? ` vs ${sourceTag}` : ': no Cache source'
-  const report = { summary: `Re-pulls ${gb(sum(missing))} of ${gb(sum(built))}${against}` }
-  if (release && built.slice(1).every((layer) => !reused.has(layer.digest))) {
-    report.warning = `Reused no layer above the Debian base${sourceTag ? ` from ${sourceTag}` : against}`
+  const summary = `Re-pulls ${gb(sum(missing))} of ${gb(sum(built))}`
+  const [, ...aboveDebian] = built
+  const report = { summary: sourceTag ? `${summary} vs ${sourceTag}` : `${summary}: no Cache source` }
+  if (isRelease && !aboveDebian.some((layer) => reused.has(layer.digest))) {
+    report.warning = sourceTag ? `Reused no layer above the Debian base from ${sourceTag}` : 'Reused no layer above the Debian base: no Cache source'
   }
   return report
 }
@@ -82,7 +83,7 @@ const main = async ([command, repository, ...args]) => {
       built: await layers(get, digest),
       source: sourceTag ? await layers(get, sourceTag) : [],
       sourceTag,
-      release: kind === 'release',
+      isRelease: kind === 'release',
     })
     console.log(`::notice title=Layer reuse::${report.summary}`)
     if (report.warning) console.log(`::warning title=Layer reuse::${report.warning}`)
