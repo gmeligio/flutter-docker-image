@@ -22,14 +22,14 @@ inputs:
   labels:
     description: 'Newline-separated labels.'
     required: true
-  cache-from:
-    description: 'buildx cache-from. Shape and scope vary per leg.'
+  repository:
+    description: 'Image repository on GHCR (e.g. `gmeligio/flutter-android`), where the Cache source is read. Empty builds cold.'
     required: false
     default: ''
-  cache-to:
-    description: 'buildx cache-to. Empty on read-only legs.'
+  write-cache:
+    description: 'Embed the inline cache that later builds read. Only Releases write it.'
     required: false
-    default: ''
+    default: 'false'
   push:
     description: 'Push tags to their registries.'
     required: false
@@ -61,6 +61,14 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Pick the Cache source
+      id: source
+      if: inputs.repository != ''
+      shell: bash
+      env:
+        REPOSITORY: ${{ inputs.repository }}
+      run: node script/layerReuse.mjs source "$REPOSITORY" "$FLUTTER_VERSION" >>"$GITHUB_OUTPUT"
+
     - name: Build image
       id: build
       uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
@@ -69,8 +77,8 @@ runs:
         target: ${{ inputs.target }}
         tags: ${{ inputs.tags }}
         labels: ${{ inputs.labels }}
-        cache-from: ${{ inputs.cache-from }}
-        cache-to: ${{ inputs.cache-to }}
+        cache-from: ${{ steps.source.outputs.tag && format('type=registry,ref=ghcr.io/{0}:{1}', inputs.repository, steps.source.outputs.tag) || '' }}
+        cache-to: ${{ inputs.write-cache == 'true' && 'type=inline' || '' }}
         push: ${{ inputs.push }}
         load: ${{ inputs.load }}
         sbom: ${{ inputs.sbom }}
@@ -85,3 +93,13 @@ runs:
           android_platform_versions=${{ env.ANDROID_PLATFORM_VERSIONS }}
           android_ndk_version=${{ env.ANDROID_NDK_VERSION }}
           cmake_version=${{ env.CMAKE_VERSION }}
+
+    - name: Report layer reuse
+      if: inputs.push == 'true'
+      shell: bash
+      env:
+        REPOSITORY: ${{ inputs.repository }}
+        DIGEST: ${{ steps.build.outputs.digest }}
+        SOURCE_TAG: ${{ steps.source.outputs.tag }}
+        KIND: ${{ inputs.write-cache == 'true' && 'release' || 'candidate' }}
+      run: node script/layerReuse.mjs report "$REPOSITORY" "$DIGEST" "$SOURCE_TAG" "$KIND"

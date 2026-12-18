@@ -77,8 +77,7 @@ jobs:
         with:
           target: android
           load: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          repository: ${{ env.IMAGE_REPOSITORY_PATH }}
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
 
@@ -131,8 +130,7 @@ jobs:
         with:
           target: linux
           load: true
-          cache-from: type=gha,scope=flutter-linux
-          cache-to: type=gha,mode=max,scope=flutter-linux
+          repository: ${{ github.repository_owner }}/${{ env.IMAGE_REPOSITORY_NAME }}
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
 

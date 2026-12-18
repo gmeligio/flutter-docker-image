@@ -74,8 +74,8 @@ jobs:
             target="branch-${REF_NAME//\//-}"
           fi
           # Defense in depth: fail closed if the computed tag does not match
-          # the documented handoff-tag regex. Release tags (`<version>`) and
-          # `buildcache` MUST be unreachable from this code path.
+          # the documented handoff-tag regex. Release tags (`<version>`) MUST
+          # be unreachable from this code path.
           if [[ ! "$target" =~ ^pr-[0-9]+$ ]] && [[ ! "$target" =~ ^branch-[A-Za-z0-9._-]+$ ]]; then
             echo "::error::computed tag '$target' does not match handoff-tag regex; refusing to proceed"
             exit 1

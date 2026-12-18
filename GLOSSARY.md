@@ -32,6 +32,10 @@ _Avoid_: Precached, prebaked, offline image
 The part of an image's **Bundled toolchain** that does not depend on Flutter, such as the JDK and Android SDK for Android. Each image has its own; the web image has none.
 _Avoid_: Toolchain layers, non-Flutter dependencies
 
+**Cache source**:
+The **Published image** a build reuses layers from: the highest **Release** at or below the version being built.
+_Avoid_: buildcache, previous image
+
 **App dependency**:
 A package an app declares and fetches at build time, outside the image's **Bundled toolchain**.
 _Avoid_: Precached package
