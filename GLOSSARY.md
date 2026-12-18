@@ -36,24 +36,24 @@ _Avoid_: Toolchain layers, non-Flutter dependencies
 A package an app declares and fetches at build time, outside the image's **Bundled toolchain**.
 _Avoid_: Precached package
 
-**Time to first build**:
+**CI build time**:
 Wall time from when a CI job starts setting up Flutter until its first `flutter build` of a new app finishes: pulling the image or installing the toolchain, then creating and building the app.
-_Avoid_: Setup time, speedup
+_Avoid_: Time to first build, build time, setup time, speedup
 
-**Bare runner**:
+**Empty runner**:
 A CI runner that starts with no Flutter or platform toolchain, so a job without an image installs all of it.
-_Avoid_: Clean runner, vanilla runner
+_Avoid_: Bare runner, clean runner, vanilla runner
 
-**Warm runner**:
+**Image already pulled**:
 A runner that already holds the image from an earlier job, so a job skips the pull.
-_Avoid_: Cached image, pre-pulled image
+_Avoid_: Warm runner, cached image, pre-pulled image
 
 **Baseline**:
 A CI job that installs Flutter and its toolchain itself instead of using an image; what the images are compared against.
 _Avoid_: Control, vanilla build
 
 **Hosted baseline**:
-A **Baseline** on a GitHub-hosted runner, which ships the platform toolchains, that installs the Flutter SDK from a warm cache.
+A **Baseline** on a GitHub-hosted runner, which ships the platform toolchains, that installs the Flutter SDK with its cache restored.
 _Avoid_: flutter-action baseline, hosted runner benchmark
 
 **Republish**:
