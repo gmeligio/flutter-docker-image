@@ -50,7 +50,7 @@ test('record keeps the median time of each kind of job per image, from setup to 
     version: '3.50.2',
     runUrl: 'https://run/1',
     images: {
-      'flutter-web': { sizeBytes: 616562688, pullSeconds: 22, buildSeconds: 36, emptySeconds: 85, hostedSeconds: 66 },
+      'flutter-web': { sizeBytes: 616562688, pullSeconds: 22, pulledSeconds: 36, emptySeconds: 85, hostedSeconds: 66 },
     },
   })
 })
@@ -74,9 +74,9 @@ const measured = {
   version: '3.50.2',
   runUrl: 'https://run/1',
   images: {
-    'flutter-android': { sizeBytes: 3003121664, pullSeconds: 63, buildSeconds: 165, emptySeconds: 450, hostedSeconds: 219 },
-    'flutter-linux': { sizeBytes: 847182218, pullSeconds: 26, buildSeconds: 29, emptySeconds: 216, hostedSeconds: 80 },
-    'flutter-windows': { sizeBytes: 7114588160, pullSeconds: 679, buildSeconds: 70, emptySeconds: 2026, hostedSeconds: 185 },
+    'flutter-android': { sizeBytes: 3003121664, pullSeconds: 63, pulledSeconds: 165, emptySeconds: 450, hostedSeconds: 219 },
+    'flutter-linux': { sizeBytes: 847182218, pullSeconds: 26, pulledSeconds: 29, emptySeconds: 216, hostedSeconds: 80 },
+    'flutter-windows': { sizeBytes: 7114588160, pullSeconds: 679, pulledSeconds: 70, emptySeconds: 2026, hostedSeconds: 185 },
   },
 }
 
@@ -153,7 +153,7 @@ const withPrevious = {
   previous: {
     version: '3.50.1',
     images: {
-      'flutter-android': { ...measured.images['flutter-android'], sizeBytes: 2900000000, buildSeconds: 149 },
+      'flutter-android': { ...measured.images['flutter-android'], sizeBytes: 2900000000, pulledSeconds: 149 },
       'flutter-windows': measured.images['flutter-windows'],
     },
   },
@@ -169,7 +169,7 @@ const section = [
   '| flutter-linux | 808 MiB | 55s | new |',
   '| flutter-windows | 6.6 GiB | 12m29s | = · = |',
   '',
-  'Median of 3 runs on GitHub-hosted runners ([run](https://run/1)). Time saved compared with installing Flutter yourself: [README](https://github.com/gmeligio/flutter-docker-image#ci-build-time).',
+  'Median of 3 runs on GitHub-hosted runners ([run](https://run/1)). Compared with installing Flutter yourself: [README](https://github.com/gmeligio/flutter-docker-image#ci-build-time).',
   '<!-- /benchmark -->',
 ].join('\n')
 

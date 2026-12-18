@@ -5,28 +5,28 @@
     "flutter-android": {
       "sizeBytes": 3010123579,
       "pullSeconds": 55,
-      "buildSeconds": 167,
+      "pulledSeconds": 167,
       "emptySeconds": 624,
       "hostedSeconds": 223
     },
     "flutter-linux": {
       "sizeBytes": 853178070,
       "pullSeconds": 24,
-      "buildSeconds": 29,
+      "pulledSeconds": 29,
       "emptySeconds": 193,
       "hostedSeconds": 82
     },
     "flutter-web": {
       "sizeBytes": 617087256,
       "pullSeconds": 15,
-      "buildSeconds": 50,
+      "pulledSeconds": 50,
       "emptySeconds": 162,
       "hostedSeconds": 73
     },
     "flutter-windows": {
       "sizeBytes": 8295525265,
       "pullSeconds": 843,
-      "buildSeconds": 76,
+      "pulledSeconds": 76,
       "emptySeconds": 1378,
       "hostedSeconds": 183
     }

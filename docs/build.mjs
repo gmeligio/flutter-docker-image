@@ -101,7 +101,7 @@ const measured = () => `From setting up Flutter (pulling the image or installing
 
 const releaseNotes = `Every [release note](${ghUrl}/releases/latest) lists the image sizes and CI build time of that release.`
 
-const savings = (imgs, link) => {
+const ciBuildTime = (imgs, link) => {
   if (!benchmark) return null
   const names = imgs.map((image) => image.name)
   const notes = [pulledNote, ...(names.includes('flutter-windows') ? [windowsNote] : [])]
@@ -126,7 +126,7 @@ ${notes.map((note) => `* ${note}`).join('\n')}
 ${releaseNotes}`
 }
 
-const imageSavings = (image, link) => {
+const imageCiBuildTime = (image, link) => {
   if (!benchmark?.images[image.name]) return null
   return `## CI build time
 
@@ -183,7 +183,7 @@ const readme = page(images, 'Flutter Docker Image', [
   runExample(images[0]),
   about(relativeLinks),
   ['## Running on CI', ...images.map((image) => `### ${image.name}\n\n${ciSnippet(image)}`), moreExamples(relativeLinks)].join('\n\n'),
-  savings(images, relativeLinks),
+  ciBuildTime(images, relativeLinks),
   registries(images),
   more(relativeLinks),
   license(relativeLinks),
@@ -208,7 +208,7 @@ for (const image of images) {
     runExample(image),
     about(absoluteLinks),
     `## Running on CI\n\n${ciSnippet(image)}\n\n${moreExamples(absoluteLinks)}`,
-    imageSavings(image, absoluteLinks),
+    imageCiBuildTime(image, absoluteLinks),
     registries([image]),
     `Other images: ${others}`,
     more(absoluteLinks),

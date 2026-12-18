@@ -30,7 +30,7 @@ const KINDS = [
     to: BUILD,
   },
   // Reinstalling Visual Studio Build Tools per run takes 11-17 min, and every
-  // release build of the image already does it cold, then builds an app.
+  // release build of the image already does it from scratch, then builds an app.
   { kind: 'empty', pattern: /^(Build Windows image)$/, image: 'flutter-windows', from: ['Build image'], to: 'Build image' },
 ]
 
@@ -74,7 +74,7 @@ export const record = (previous, jobs, sizes, version, runUrl) => {
       return [name, {
         sizeBytes: sizes[name] ?? null,
         pullSeconds: medianOf(runs('image'), 'pullSeconds'),
-        buildSeconds: median(runs('image').map((run) => run.seconds - run.pullSeconds)),
+        pulledSeconds: median(runs('image').map((run) => run.seconds - run.pullSeconds)),
         emptySeconds: medianOf(runs('empty'), 'seconds'),
         hostedSeconds: medianOf(runs('hosted'), 'seconds'),
       }]
@@ -95,7 +95,7 @@ const duration = (seconds) => {
 }
 
 const ciBuildSeconds = (image) =>
-  image.pullSeconds == null || image.buildSeconds == null ? null : image.pullSeconds + image.buildSeconds
+  image.pullSeconds == null || image.pulledSeconds == null ? null : image.pullSeconds + image.pulledSeconds
 
 const cell = (value, format = duration) => (value == null ? '—' : format(value))
 
@@ -145,7 +145,7 @@ export const emptyTable = (benchmark, names) =>
     ['Image', 'Empty runner', 'Pulling the image', 'Image already pulled'],
     present(benchmark, names).map((name) => {
       const image = benchmark.images[name]
-      return [name, emptyCell(name, image), ...imageCells(image.emptySeconds, [ciBuildSeconds(image), image.buildSeconds])]
+      return [name, emptyCell(name, image), ...imageCells(image.emptySeconds, [ciBuildSeconds(image), image.pulledSeconds])]
     }),
   )
 
@@ -174,8 +174,8 @@ const hostedSentence = (ratios, excepted) => {
   return `On GitHub-hosted runners, ${speed}, with a pinned toolchain${except}.`
 }
 
-const pullingRatio = (image) => ratio(ciBuildSeconds(image), image.emptySeconds)
-const pulledRatio = (image) => ratio(image.buildSeconds, image.emptySeconds)
+const withPullRatio = (image) => ratio(ciBuildSeconds(image), image.emptySeconds)
+const alreadyPulledRatio = (image) => ratio(image.pulledSeconds, image.emptySeconds)
 const than = (value) => (label(value) ? `${label(value)} than` : 'as fast as')
 
 export const headline = (benchmark, names) => {
@@ -183,20 +183,20 @@ export const headline = (benchmark, names) => {
   const hosted = images.map(([name, image]) => [name, hostedRatio(image)]).filter(([, r]) => r != null)
   const excepted = hosted.filter(([, r]) => slower(r)).map(([name]) => name)
   const kept = hosted.filter(([, r]) => !slower(r)).map(([, r]) => r)
-  const pulling = known(images.map(([, image]) => pullingRatio(image)))
-  const pulled = known(images.map(([, image]) => pulledRatio(image)))
+  const withPull = known(images.map(([, image]) => withPullRatio(image)))
+  const alreadyPulled = known(images.map(([, image]) => alreadyPulledRatio(image)))
   return [
     hostedSentence(kept, excepted),
-    pulling.length > 0 && pulled.length > 0 &&
-      `On an empty runner, ${range(pulling)} faster pulling the image and up to ${times(Math.max(...pulled))} with the image already pulled.`,
+    withPull.length > 0 && alreadyPulled.length > 0 &&
+      `On an empty runner, ${range(withPull)} faster pulling the image and up to ${times(Math.max(...alreadyPulled))} with the image already pulled.`,
   ].filter(Boolean).join(' ')
 }
 
 export const imageHeadline = (benchmark, name) => {
   const image = benchmark.images[name]
-  const [pulling, pulled, r] = [pullingRatio(image), pulledRatio(image), hostedRatio(image)]
-  const empty = pulling != null && pulled != null &&
-    `On an empty runner, ${times(pulling)} faster pulling the image and ${times(pulled)} with the image already pulled.`
+  const [withPull, alreadyPulled, r] = [withPullRatio(image), alreadyPulledRatio(image), hostedRatio(image)]
+  const empty = withPull != null && alreadyPulled != null &&
+    `On an empty runner, ${times(withPull)} faster pulling the image and ${times(alreadyPulled)} with the image already pulled.`
   const tail = !slower(r) ? ', with a pinned toolchain' : image.sizeBytes == null ? '' : ` because of the ${size(image.sizeBytes)} pull`
   const hosted = r != null && `On GitHub-hosted runners, ${than(r)} \`subosito/flutter-action\`${tail}.`
   return (slower(r) ? [empty, hosted] : [hosted, empty]).filter(Boolean).join(' ') || null
@@ -208,13 +208,13 @@ const against = (seconds, baselineSeconds, baseline) => {
 
 export const imageSummary = (benchmark, name) => {
   const image = benchmark.images[name]
-  const total = ciBuildSeconds(image)
-  if (total == null) return null
+  const ciBuild = ciBuildSeconds(image)
+  if (ciBuild == null) return null
   return [
     image.hostedSeconds != null &&
-      `* **GitHub-hosted runner**: ${duration(total)}, ${against(total, image.hostedSeconds, '`subosito/flutter-action`')}.`,
+      `* **GitHub-hosted runner**: ${duration(ciBuild)}, ${against(ciBuild, image.hostedSeconds, '`subosito/flutter-action`')}.`,
     image.emptySeconds != null &&
-      `* **Empty runner**: ${duration(total)} pulling the image, ${duration(image.buildSeconds)} with the image already pulled, ${against(image.buildSeconds, image.emptySeconds, `installing the toolchain`)}${name === 'flutter-windows' ? WINDOWS_NOTE : ''}.`,
+      `* **Empty runner**: ${duration(ciBuild)} pulling the image, ${duration(image.pulledSeconds)} with the image already pulled, ${against(image.pulledSeconds, image.emptySeconds, `installing the toolchain`)}${name === 'flutter-windows' ? WINDOWS_NOTE : ''}.`,
   ].filter(Boolean).join('\n')
 }
 
@@ -234,7 +234,7 @@ const change = (image, before) =>
 
 const START = '<!-- benchmark -->'
 const END = '<!-- /benchmark -->'
-const README_SAVINGS = 'https://github.com/gmeligio/flutter-docker-image#ci-build-time'
+const README_CI_BUILD_TIME = 'https://github.com/gmeligio/flutter-docker-image#ci-build-time'
 
 const notesSection = (benchmark) => {
   const { previous } = benchmark
@@ -251,7 +251,7 @@ const notesSection = (benchmark) => {
     '',
     ...[header, header.map(() => '---'), ...rows].map((row) => `| ${row.join(' | ')} |`),
     '',
-    `Median of 3 runs on GitHub-hosted runners ([run](${benchmark.runUrl})). Time saved compared with installing Flutter yourself: [README](${README_SAVINGS}).`,
+    `Median of 3 runs on GitHub-hosted runners ([run](${benchmark.runUrl})). Compared with installing Flutter yourself: [README](${README_CI_BUILD_TIME}).`,
     END,
   ].join('\n')
 }

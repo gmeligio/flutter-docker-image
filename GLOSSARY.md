@@ -45,7 +45,7 @@ A CI runner that starts with no Flutter or platform toolchain, so a job without 
 _Avoid_: Bare runner, clean runner, vanilla runner
 
 **Image already pulled**:
-A runner that already holds the image from an earlier job, so a job skips the pull.
+The state of a runner that already holds the image from an earlier job, so a job skips the pull.
 _Avoid_: Warm runner, cached image, pre-pulled image
 
 **Baseline**:

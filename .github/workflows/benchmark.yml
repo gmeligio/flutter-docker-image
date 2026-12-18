@@ -163,8 +163,8 @@ jobs:
         run: docker run --rm "$IMAGE" bash -c "flutter create app && cd app && $BUILD_COMMAND"
 
   # Fills the Flutter SDK cache, so the hosted baseline is measured at its best.
-  warm:
-    name: Warm the Flutter SDK cache (${{ matrix.runner }})
+  cache:
+    name: Fill the Flutter SDK cache (${{ matrix.runner }})
     needs: setup
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -189,7 +189,7 @@ jobs:
 
   hosted:
     name: GitHub-hosted ${{ matrix.image.name }} (${{ matrix.rep }})
-    needs: [setup, warm]
+    needs: [setup, cache]
     runs-on: ${{ matrix.image.runner }}
     strategy:
       fail-fast: false
@@ -241,7 +241,7 @@ jobs:
   # that CI and release builds rely on from the repository's 10 GB cache.
   delete-caches:
     name: Delete the Flutter SDK caches
-    needs: [warm, hosted]
+    needs: [cache, hosted]
     if: ${{ always() }}
     permissions:
       actions: write
