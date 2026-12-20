@@ -158,6 +158,7 @@ jobs:
           tags: ${{ env.IMAGE }}
           labels: ''
           load: 'true'
+          cold: 'true'
 
       - name: Build a new app
         run: docker run --rm "$IMAGE" bash -c "flutter create app && cd app && $BUILD_COMMAND"

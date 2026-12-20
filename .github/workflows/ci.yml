@@ -77,7 +77,6 @@ jobs:
         with:
           target: android
           load: true
-          repository: ${{ env.IMAGE_REPOSITORY_PATH }}
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
 
@@ -89,6 +88,7 @@ jobs:
     runs-on: ubuntu-26.04
     env:
       IMAGE_REPOSITORY_NAME: flutter-linux
+      IMAGE_REPOSITORY_PATH: ${{ github.repository_owner }}/flutter-linux
       VERSION_MANIFEST: config/version.json
     steps:
       - name: Harden runner
@@ -130,7 +130,6 @@ jobs:
         with:
           target: linux
           load: true
-          repository: ${{ github.repository_owner }}/${{ env.IMAGE_REPOSITORY_NAME }}
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
 

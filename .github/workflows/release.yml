@@ -176,8 +176,7 @@ jobs:
           push: true
           sbom: true
           provenance: mode=max
-          repository: ${{ env.IMAGE_REPOSITORY_PATH }}
-          write-cache: true
+          release: true
           labels: ${{ steps.metadata.outputs.labels }}
           tags: ${{ steps.metadata.outputs.tags }}
 

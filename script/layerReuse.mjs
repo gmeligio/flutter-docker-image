@@ -6,6 +6,7 @@
 //   node script/layerReuse.mjs report <owner/name> <digest> <Cache source tag or empty> <release|candidate>
 import { appendFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { size } from './benchmark.mjs'
 
 const semver = (tag) => tag.match(/^(\d+)\.(\d+)\.(\d+)$/)?.slice(1).map(Number)
 
@@ -21,12 +22,10 @@ export const cacheSource = (tags, version) => {
 
 const sum = (layers) => layers.reduce((total, layer) => total + layer.size, 0)
 
-const gb = (bytes) => `${(bytes / 1e9).toFixed(2)} GB`
-
 export const reuseReport = ({ built, source, sourceTag, isRelease }) => {
   const reused = new Set(source.map((layer) => layer.digest))
   const missing = built.filter((layer) => !reused.has(layer.digest))
-  const summary = `Re-pulls ${gb(sum(missing))} of ${gb(sum(built))}`
+  const summary = `Re-pulls ${size(sum(missing))} of ${size(sum(built))}`
   const [, ...aboveDebian] = built
   const report = { summary: sourceTag ? `${summary} vs ${sourceTag}` : `${summary}: no Cache source` }
   if (isRelease && !aboveDebian.some((layer) => reused.has(layer.digest))) {

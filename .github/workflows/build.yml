@@ -178,7 +178,6 @@ jobs:
           push: true
           sbom: true
           provenance: mode=max
-          repository: ${{ env.IMAGE_REPOSITORY_PATH }}
           labels: ${{ steps.metadata.outputs.labels }}
           tags: ${{ steps.metadata.outputs.tags }}
 
@@ -192,7 +191,6 @@ jobs:
         with:
           target: ${{ matrix.target }}
           load: true
-          repository: ${{ env.IMAGE_REPOSITORY_PATH }}
           labels: ${{ steps.metadata.outputs.labels }}
           tags: ${{ steps.metadata.outputs.tags }}
 

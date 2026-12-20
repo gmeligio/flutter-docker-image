@@ -1,8 +1,9 @@
 name: 'Build Linux Image'
 description: >-
   Builds an android.Dockerfile stage with the manifest build args, shared by
-  every Linux image build so they cannot drift. Reads the manifest from the env that
-  script/setEnvironmentVariables.js exports.
+  every Linux image build so they cannot drift. Reads the manifest and
+  IMAGE_REPOSITORY_PATH from the env that script/setEnvironmentVariables.js
+  exports.
 
   Composite, not a reusable workflow: the jobs need job-local state (ci.yml's
   loaded image, build.yml's steps.handoff/steps.metadata) that a job boundary
@@ -22,12 +23,12 @@ inputs:
   labels:
     description: 'Newline-separated labels.'
     required: true
-  repository:
-    description: 'Image repository on GHCR (e.g. `gmeligio/flutter-android`), where the Cache source is read. Empty builds cold.'
+  release:
+    description: 'Build a Release: embed the inline cache later builds read, and warn when nothing above the Debian base was reused.'
     required: false
-    default: ''
-  write-cache:
-    description: 'Embed the inline cache that later builds read. Only Releases write it.'
+    default: 'false'
+  cold:
+    description: 'Read no Cache source, as a bare runner would.'
     required: false
     default: 'false'
   push:
@@ -63,11 +64,9 @@ runs:
   steps:
     - name: Pick the Cache source
       id: source
-      if: inputs.repository != ''
+      if: inputs.cold != 'true'
       shell: bash
-      env:
-        REPOSITORY: ${{ inputs.repository }}
-      run: node script/layerReuse.mjs source "$REPOSITORY" "$FLUTTER_VERSION" >>"$GITHUB_OUTPUT"
+      run: node script/layerReuse.mjs source "$IMAGE_REPOSITORY_PATH" "$FLUTTER_VERSION" >>"$GITHUB_OUTPUT"
 
     - name: Build image
       id: build
@@ -77,8 +76,8 @@ runs:
         target: ${{ inputs.target }}
         tags: ${{ inputs.tags }}
         labels: ${{ inputs.labels }}
-        cache-from: ${{ steps.source.outputs.tag && format('type=registry,ref=ghcr.io/{0}:{1}', inputs.repository, steps.source.outputs.tag) || '' }}
-        cache-to: ${{ inputs.write-cache == 'true' && 'type=inline' || '' }}
+        cache-from: ${{ steps.source.outputs.tag && format('type=registry,ref=ghcr.io/{0}:{1}', env.IMAGE_REPOSITORY_PATH, steps.source.outputs.tag) || '' }}
+        cache-to: ${{ inputs.release == 'true' && 'type=inline' || '' }}
         push: ${{ inputs.push }}
         load: ${{ inputs.load }}
         sbom: ${{ inputs.sbom }}
@@ -100,8 +99,7 @@ runs:
       continue-on-error: true
       shell: bash
       env:
-        REPOSITORY: ${{ inputs.repository }}
         DIGEST: ${{ steps.build.outputs.digest }}
         SOURCE_TAG: ${{ steps.source.outputs.tag }}
-        KIND: ${{ inputs.write-cache == 'true' && 'release' || 'candidate' }}
-      run: node script/layerReuse.mjs report "$REPOSITORY" "$DIGEST" "$SOURCE_TAG" "$KIND"
+        KIND: ${{ inputs.release == 'true' && 'release' || 'candidate' }}
+      run: node script/layerReuse.mjs report "$IMAGE_REPOSITORY_PATH" "$DIGEST" "$SOURCE_TAG" "$KIND"
