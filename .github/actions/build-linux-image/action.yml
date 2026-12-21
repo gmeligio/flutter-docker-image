@@ -28,7 +28,7 @@ inputs:
     required: false
     default: 'false'
   cold:
-    description: 'Read no Cache source, as a bare runner would.'
+    description: 'Read no Cache source, as on an Empty runner.'
     required: false
     default: 'false'
   push:
