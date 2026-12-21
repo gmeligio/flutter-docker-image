@@ -80,6 +80,9 @@ runs:
         cache-to: ${{ inputs.release == 'true' && 'type=inline' || '' }}
         push: ${{ inputs.push }}
         load: ${{ inputs.load }}
+        # zstd per docs/adr/0002, on pushed images only: loaded ones never leave the
+        # runner. force-compression recompresses gzip layers from the Debian base.
+        outputs: ${{ inputs.push == 'true' && 'type=image,oci-mediatypes=true,compression=zstd,force-compression=true' || '' }}
         sbom: ${{ inputs.sbom }}
         provenance: ${{ inputs.provenance }}
         # Android-specific args are inert for the web and Linux targets.

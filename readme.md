@@ -12,6 +12,8 @@ On GitHub-hosted runners, as fast as `subosito/flutter-action` or up to 1.5× fa
 docker run --rm -it ghcr.io/gmeligio/flutter-android:3.50.3 flutter build apk
 ```
 
+The Linux images have zstd-compressed layers, which need Docker Engine 23+ or containerd 1.5+ to pull ([supported runtimes](docs/faq.md#why-do-the-linux-images-need-docker-engine-23-or-newer)).
+
 Each image is tagged with the Flutter version it ships (`:3.50.3`), there is no `latest` tag ([see more on the why](docs/faq.md#why-there-is-no-dynamic-tag-like-latest)). A new tag is published within a few days of each Flutter stable release; [watch releases](https://github.com/gmeligio/flutter-docker-image/releases) (Watch → Custom → Releases) to get notified. All tools in the image have analytics disabled; set `ENABLE_ANALYTICS=true` to opt in. Images run as a non-root user: `flutter` on Linux, `ContainerUser` on Windows.
 
 [`config/version.json`](config/version.json) contains the versions of the tools included in the images like Android SDK, Fastlane and Windows toolchain.
