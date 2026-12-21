@@ -15,4 +15,5 @@ Linux images are published with zstd-compressed layers, which requires [Docker E
 - Upstream containerd 1.5.0 and 1.7.0, Docker 23.0, and kaniko 1.24.0 building `FROM` an image were tested and work. Some distributions build containerd without zstd, such as an AKS containerd 1.7.29 ([report](https://medium.com/@kartikvr20/when-container-images-fail-to-pull-on-aks-the-hidden-zstd-containerd-mismatch-fb04492ef385)).
 - Quay.io has an open bug where zstd pushes return 403 ([PROJQUAY-9710](https://issues.redhat.com/browse/PROJQUAY-9710)). Four fresh zstd pushes passed ([test](https://github.com/gmeligio/flutter-docker-image/issues/675#issuecomment-7750682607)); `verify-published` catches it on a release.
 - Tags published before the switch keep gzip layers. They are not republished.
+- The first zstd **Release** shares no layer digest with the gzip one before it, so it reuses none of its layers, users pull it in full once, and its layer reuse report warns.
 - The Windows image keeps gzip layers.

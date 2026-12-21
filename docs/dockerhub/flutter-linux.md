@@ -4,9 +4,9 @@
 
 # flutter-linux
 
-Flutter SDK with Linux desktop toolchain for building Linux apps in CI, with the toolchain predownloaded so `flutter` runs without extra downloads. Images track the Flutter **stable** channel and the current version is **3.50.3**.
+Flutter SDK with Linux desktop toolchain for building Linux apps in CI, with the toolchain bundled so `flutter` runs without extra downloads. Images track the Flutter **stable** channel and the current version is **3.50.3**.
 
-On GitHub-hosted runners, 1.5× faster than `subosito/flutter-action`, with a pinned toolchain. On a bare runner, 3.6× faster on first pull and 6.7× on a warm runner.
+On GitHub-hosted runners, 1.5× faster than `subosito/flutter-action`, with a pinned toolchain. On an empty runner, 3.6× faster pulling the image and 6.7× with the image already pulled.
 
 ```bash
 docker run --rm -it ghcr.io/gmeligio/flutter-linux:3.50.3 flutter build linux
@@ -14,7 +14,7 @@ docker run --rm -it ghcr.io/gmeligio/flutter-linux:3.50.3 flutter build linux
 
 This image has zstd-compressed layers, which need Docker Engine 23+ or containerd 1.5+ to pull ([supported runtimes](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/faq.md#why-do-the-linux-images-need-docker-engine-23-or-newer)).
 
-Each image is tagged with the Flutter version it ships (`:3.50.3`), there is no `latest` tag ([see more on the why](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/faq.md#why-there-is-no-dynamic-tag-like-latest)). A new tag is published within a few days of each Flutter stable release; [watch releases](https://github.com/gmeligio/flutter-docker-image/releases) (Watch → Custom → Releases) to get notified. All tools running in the image have analytics disabled and opt-in with `ENABLE_ANALYTICS=true`, and a rootless `flutter:flutter` user.
+Each image is tagged with the Flutter version it ships (`:3.50.3`), there is no `latest` tag ([see more on the why](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/faq.md#why-there-is-no-dynamic-tag-like-latest)). A new tag is published within a few days of each Flutter stable release; [watch releases](https://github.com/gmeligio/flutter-docker-image/releases) (Watch → Custom → Releases) to get notified. All tools in the image have analytics disabled; set `ENABLE_ANALYTICS=true` to opt in. Images run as a non-root user: `flutter` on Linux, `ContainerUser` on Windows.
 
 [`config/version.json`](https://github.com/gmeligio/flutter-docker-image/blob/main/config/version.json) contains the versions of the tools included in the images like Android SDK, Fastlane and Windows toolchain.
 
@@ -35,18 +35,18 @@ jobs:
 
 See example workflows for GitHub Actions, GitLab CI, Gitea, and Forgejo in [`examples/`](https://github.com/gmeligio/flutter-docker-image/tree/main/examples).
 
-## Time to first build
+## CI build time
 
 * **GitHub-hosted runner**: 53s, 1.5× faster than `subosito/flutter-action` (1m22s).
-* **Bare runner**: 53s pulling the image, 29s on a warm runner, 6.7× faster than installing the toolchain (3m13s).
+* **Empty runner**: 53s pulling the image, 29s with the image already pulled, 6.7× faster than installing the toolchain (3m13s).
 
 From setting up Flutter (pulling the image or installing the toolchain) until `flutter create` and the build command finish. Median of 3 runs on GitHub-hosted runners, measured on Flutter 3.50.3 ([run](https://github.com/gmeligio/flutter-docker-image/actions/runs/49391118896)).
 
-* **GitHub-hosted runner**: `ubuntu-26.04` and `windows-2025`, which ship the Android SDK, a JDK and Visual Studio. The baseline is a [trimmed copy](https://github.com/gmeligio/flutter-docker-image/blob/main/.github/actions/setup-flutter/action.yml) of [`subosito/flutter-action`](https://github.com/subosito/flutter-action) v2.23.0 with a warm cache.
-* **Bare runner**: No Flutter, Android SDK, JDK or Visual Studio installed, as on a self-hosted runner or in a GitLab, Gitea or Forgejo container job.
-* **Warm runner**: the runner already holds the image from an earlier job, so the job skips the pull. Its time is the image run minus the pull.
+* **GitHub-hosted runner**: `ubuntu-26.04` and `windows-2025`, which ship the Android SDK, a JDK and Visual Studio. The baseline is a [trimmed copy](https://github.com/gmeligio/flutter-docker-image/blob/main/.github/actions/setup-flutter/action.yml) of [`subosito/flutter-action`](https://github.com/subosito/flutter-action) v2.23.0 with its cache restored.
+* **Empty runner**: No Flutter, Android SDK, JDK or Visual Studio installed, as on a self-hosted runner or in a GitLab, Gitea or Forgejo container job.
+* **Image already pulled**: an earlier job on the same runner already pulled the image, so this time leaves out the pull.
 
-Every [release note](https://github.com/gmeligio/flutter-docker-image/releases/latest) lists the image sizes and time to first build of that release.
+Every [release note](https://github.com/gmeligio/flutter-docker-image/releases/latest) lists the image sizes and CI build time of that release.
 
 ## Registries
 
