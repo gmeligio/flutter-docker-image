@@ -4,15 +4,15 @@
 
 # Flutter Docker Image
 
-Minimal Docker images for building Flutter apps in Continuous Integration (CI), for Android, Web, Linux, and Windows platforms, with the SDK and toolchain predownloaded so `flutter` runs without extra downloads. Images track the Flutter **stable** channel and the current version is **3.50.3**.
+Minimal Docker images for building Flutter apps in Continuous Integration (CI), for Android, Web, Linux, and Windows platforms, with the Flutter SDK and toolchain bundled so `flutter` runs without extra downloads. Images track the Flutter **stable** channel and the current version is **3.50.3**.
 
-On GitHub-hosted runners, as fast as `subosito/flutter-action` or up to 1.5× faster, with a pinned toolchain (except Windows). On a bare runner, 1.5× to 3.6× faster on first pull and up to 18× on a warm runner.
+On GitHub-hosted runners, as fast as `subosito/flutter-action` or up to 1.5× faster, with a pinned toolchain (except Windows). On an empty runner, 1.5× to 3.6× faster pulling the image and up to 18× with the image already pulled.
 
 ```bash
 docker run --rm -it ghcr.io/gmeligio/flutter-android:3.50.3 flutter build apk
 ```
 
-Each image is tagged with the Flutter version it ships (`:3.50.3`), there is no `latest` tag ([see more on the why](docs/faq.md#why-there-is-no-dynamic-tag-like-latest)). A new tag is published within a few days of each Flutter stable release; [watch releases](https://github.com/gmeligio/flutter-docker-image/releases) (Watch → Custom → Releases) to get notified. All tools running in the image have analytics disabled and opt-in with `ENABLE_ANALYTICS=true`, and a rootless `flutter:flutter` user.
+Each image is tagged with the Flutter version it ships (`:3.50.3`), there is no `latest` tag ([see more on the why](docs/faq.md#why-there-is-no-dynamic-tag-like-latest)). A new tag is published within a few days of each Flutter stable release; [watch releases](https://github.com/gmeligio/flutter-docker-image/releases) (Watch → Custom → Releases) to get notified. All tools in the image have analytics disabled; set `ENABLE_ANALYTICS=true` to opt in. Images run as a non-root user: `flutter` on Linux, `ContainerUser` on Windows.
 
 [`config/version.json`](config/version.json) contains the versions of the tools included in the images like Android SDK, Fastlane and Windows toolchain.
 
@@ -78,15 +78,15 @@ jobs:
 
 See example workflows for GitHub Actions, GitLab CI, Gitea, and Forgejo in [`examples/`](examples).
 
-## Time to first build
+## CI build time
 
 From setting up Flutter (pulling the image or installing the toolchain) until `flutter create` and the build command finish. Median of 3 runs on GitHub-hosted runners, measured on Flutter 3.50.3 ([run](https://github.com/gmeligio/flutter-docker-image/actions/runs/49391118896)).
 
 ### GitHub-hosted runners
 
-`ubuntu-26.04` and `windows-2025`, which ship the Android SDK, a JDK and Visual Studio. The baseline is a [trimmed copy](.github/actions/setup-flutter/action.yml) of [`subosito/flutter-action`](https://github.com/subosito/flutter-action) v2.23.0 with a warm cache.
+`ubuntu-26.04` and `windows-2025`, which ship the Android SDK, a JDK and Visual Studio. The baseline is a [trimmed copy](.github/actions/setup-flutter/action.yml) of [`subosito/flutter-action`](https://github.com/subosito/flutter-action) v2.23.0 with its cache restored.
 
-| Image | `subosito/flutter-action` | First pull |
+| Image | `subosito/flutter-action` | Pulling the image |
 | --- | --- | --- |
 | flutter-android | 3m43s | 3m42s |
 | flutter-web | 1m13s | **1m5s (1.1× faster)** |
@@ -97,17 +97,17 @@ From setting up Flutter (pulling the image or installing the toolchain) until `f
 
 No Flutter, Android SDK, JDK or Visual Studio installed, as on a self-hosted runner or in a GitLab, Gitea or Forgejo container job.
 
-| Image | Bare runner | First pull | Warm runner |
+| Image | Empty runner | Pulling the image | Image already pulled |
 | --- | --- | --- | --- |
 | flutter-android | 10m24s | 3m42s (2.8× faster) | **2m47s (3.7× faster)** |
 | flutter-web | 2m42s | 1m5s (2.5× faster) | **50s (3.2× faster)** |
 | flutter-linux | 3m13s | 53s (3.6× faster) | **29s (6.7× faster)** |
 | flutter-windows | 22m58s¹ | 15m19s (1.5× faster) | **1m16s (18× faster)** |
 
-* **Warm runner**: the runner already holds the image from an earlier job, so the job skips the pull. Its time is the image run minus the pull.
-* ¹ flutter-windows on a bare runner is the release's own cold image build, not a median of 3: reinstalling Visual Studio Build Tools takes 11 to 17 minutes per run.
+* **Image already pulled**: an earlier job on the same runner already pulled the image, so this time leaves out the pull.
+* ¹ measured once, from building the flutter-windows image itself: reinstalling Visual Studio Build Tools takes 11 to 17 minutes per run.
 
-Every [release note](https://github.com/gmeligio/flutter-docker-image/releases/latest) lists the image sizes and time to first build of that release.
+Every [release note](https://github.com/gmeligio/flutter-docker-image/releases/latest) lists the image sizes and CI build time of that release.
 
 ## Registries
 
