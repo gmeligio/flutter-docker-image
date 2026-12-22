@@ -1,18 +1,18 @@
 <!--- This markdown file was auto-generated from docs/build.mjs -->
 
-[![openssf scorecard](https://api.scorecard.dev/projects/github.com/gmeligio/flutter-docker-image/badge)](https://scorecard.dev/viewer/?uri=github.com/gmeligio/flutter-docker-image) [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gmeligio/flutter-docker-image) [![version](https://img.shields.io/static/v1?label=version&message=3.50.3&color=blue)](https://docs.flutter.dev/release/archive?tab=linux) [![channel](https://img.shields.io/static/v1?label=channel&message=stable&color=blue)](https://docs.flutter.dev/release/archive?tab=linux) [![flutter-web pulls](https://img.shields.io/docker/pulls/gmeligio/flutter-web?label=flutter-web%20pulls)](https://hub.docker.com/r/gmeligio/flutter-web/tags)
+[![openssf scorecard](https://api.scorecard.dev/projects/github.com/gmeligio/flutter-docker-image/badge)](https://scorecard.dev/viewer/?uri=github.com/gmeligio/flutter-docker-image) [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gmeligio/flutter-docker-image) [![version](https://img.shields.io/static/v1?label=version&message=3.50.4&color=blue)](https://docs.flutter.dev/release/archive?tab=linux) [![channel](https://img.shields.io/static/v1?label=channel&message=stable&color=blue)](https://docs.flutter.dev/release/archive?tab=linux) [![flutter-web pulls](https://img.shields.io/docker/pulls/gmeligio/flutter-web?label=flutter-web%20pulls)](https://hub.docker.com/r/gmeligio/flutter-web/tags)
 
 # flutter-web
 
-Flutter SDK for building web apps in CI, with the toolchain bundled so `flutter` runs without extra downloads. Images track the Flutter **stable** channel and the current version is **3.50.3**.
+Flutter SDK for building web apps in CI, with the toolchain bundled so `flutter` runs without extra downloads. Images track the Flutter **stable** channel and the current version is **3.50.4**.
 
 On GitHub-hosted runners, 1.1× faster than `subosito/flutter-action`, with a pinned toolchain. On an empty runner, 2.5× faster pulling the image and 3.2× with the image already pulled.
 
 ```bash
-docker run --rm -it ghcr.io/gmeligio/flutter-web:3.50.3 flutter build web
+docker run --rm -it ghcr.io/gmeligio/flutter-web:3.50.4 flutter build web
 ```
 
-Each image is tagged with the Flutter version it ships (`:3.50.3`), there is no `latest` tag ([see more on the why](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/faq.md#why-there-is-no-dynamic-tag-like-latest)). A new tag is published within a few days of each Flutter stable release; [watch releases](https://github.com/gmeligio/flutter-docker-image/releases) (Watch → Custom → Releases) to get notified. All tools in the image have analytics disabled; set `ENABLE_ANALYTICS=true` to opt in. Images run as a non-root user: `flutter` on Linux, `ContainerUser` on Windows.
+Each image is tagged with the Flutter version it ships (`:3.50.4`), there is no `latest` tag ([see more on the why](https://github.com/gmeligio/flutter-docker-image/blob/main/docs/faq.md#why-there-is-no-dynamic-tag-like-latest)). A new tag is published within a few days of each Flutter stable release; [watch releases](https://github.com/gmeligio/flutter-docker-image/releases) (Watch → Custom → Releases) to get notified. All tools in the image have analytics disabled; set `ENABLE_ANALYTICS=true` to opt in. Images run as a non-root user: `flutter` on Linux, `ContainerUser` on Windows.
 
 [`config/version.json`](https://github.com/gmeligio/flutter-docker-image/blob/main/config/version.json) contains the versions of the tools included in the images like Android SDK, Fastlane and Windows toolchain.
 
@@ -23,7 +23,7 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     container:
-      image: ghcr.io/gmeligio/flutter-web:3.50.3
+      image: ghcr.io/gmeligio/flutter-web:3.50.4
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -52,9 +52,9 @@ Published to three registries:
 
 | Registry | flutter-web |
 | --- | --- |
-| Docker Hub | [gmeligio/flutter-web:3.50.3](https://hub.docker.com/r/gmeligio/flutter-web) |
-| GitHub Container Registry | [ghcr.io/gmeligio/flutter-web:3.50.3](https://github.com/gmeligio/flutter-docker-image/pkgs/container/flutter-web) |
-| Quay | [quay.io/gmeligio/flutter-web:3.50.3](https://quay.io/repository/gmeligio/flutter-web) |
+| Docker Hub | [gmeligio/flutter-web:3.50.4](https://hub.docker.com/r/gmeligio/flutter-web) |
+| GitHub Container Registry | [ghcr.io/gmeligio/flutter-web:3.50.4](https://github.com/gmeligio/flutter-docker-image/pkgs/container/flutter-web) |
+| Quay | [quay.io/gmeligio/flutter-web:3.50.4](https://quay.io/repository/gmeligio/flutter-web) |
 
 Other images: [flutter-android](https://hub.docker.com/r/gmeligio/flutter-android), [flutter-linux](https://hub.docker.com/r/gmeligio/flutter-linux), [flutter-windows](https://hub.docker.com/r/gmeligio/flutter-windows)
 
