@@ -1,8 +1,8 @@
 {
   "flutter": {
     "channel": "stable",
-    "commit": "493b58a7f990b9f69491a0116208c713946ece77",
-    "version": "3.50.3"
+    "commit": "fd84ba6db81a704a5cc59ea539c3ecc244c930b3",
+    "version": "3.50.4"
   },
   "android": {
     "platforms": [

@@ -1,3 +1,26 @@
+## [3.50.4] - 2026-12-22
+
+### 🐛 Bug Fixes
+
+- *(android)* Bundle the Gradle build classpath in the image (#685)
+
+### 📚 Documentation
+
+- *(benchmark)* Split time to first build by runner type (#684)
+- *(readme)* Lead with time to first build (#691)
+- *(agents)* Set an issue type on every issue (#692)
+- *(faq)* Explain why there is no iOS or macOS image (#693)
+- *(readme)* State when new tags are published (#694)
+- Replace benchmark jargon with plain terms (#702)
+
+### ⚡ Performance
+
+- *(image)* Reuse toolchain layers across releases (#695)
+- *(image)* Reuse the Published image's layers across releases (#705)
+
+### ⚙️ Miscellaneous Tasks
+
+- Log in to Docker Hub before setting up Buildx (#699)
 ## [3.50.3] - 2026-12-14
 
 ### 🚀 Features
@@ -20,6 +43,7 @@
 - *(renovate)* Track cmdline-tools from Google's repository XML (#653)
 - *(release)* Sync Docker Hub descriptions from main (#664)
 - *(windows)* Declare token permissions in the Windows image workflow (#670)
+- *(release)* Upgrade flutter to 3.50.3 (#680)
 ## [3.50.2] - 2026-12-07
 
 ### 🚀 Features
