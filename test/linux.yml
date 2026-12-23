@@ -50,6 +50,12 @@ commandTests:
       - --list
     expectedOutput:
       - "enable-linux-desktop: true"
+  - name: Flutter is on the stable channel
+    command: flutter
+    args:
+      - --version
+    expectedOutput:
+      - channel stable
 fileContentTests:
   - name: Dart and Flutter analytics are disabled
     path: /home/flutter/.dart-tool/dart-flutter-telemetry.config
