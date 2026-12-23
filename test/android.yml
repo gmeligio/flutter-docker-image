@@ -92,6 +92,12 @@ commandTests:
       - debug
     excludedOutput:
       - Sending anonymous analytics information
+  - name: Flutter is on the stable channel
+    command: flutter
+    args:
+      - --version
+    expectedOutput:
+      - channel stable
 fileContentTests:
   - name: Android SDK Command-line Tools is version 22.0
     path: /home/flutter/sdks/android-sdk/cmdline-tools/latest/source.properties

@@ -46,6 +46,9 @@ RUN git clone `
     "$env:FLUTTER_ROOT"; `
     # To fix fatal: detected dubious ownership in repository at 'C:/Users/ContainerUser/sdks/flutter/.git' owned by BUILTIN/Administrators but the current user is: User Manager/ContainerUser
     git config --global --add safe.directory "$env:FLUTTER_ROOT"; `
+    # Cloning a tag leaves HEAD detached. Flutter takes its channel from the branch name, and without one
+    # it uses the feature defaults of master instead of stable (flutter/flutter#196916).
+    git -C "$env:FLUTTER_ROOT" switch --create stable; `
     flutter --version; `
     dart --disable-analytics; `
     flutter config `

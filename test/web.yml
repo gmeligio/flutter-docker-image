@@ -22,6 +22,12 @@ commandTests:
       # flutter_tools artifact download counter, e.g. `[1/1] Web SDK`
       - '\[[0-9]+/[0-9]+\]'
       - 'Failed to download'
+  - name: Flutter is on the stable channel
+    command: flutter
+    args:
+      - --version
+    expectedOutput:
+      - channel stable
 fileContentTests:
   - name: Dart and Flutter analytics are disabled
     path: /home/flutter/.dart-tool/dart-flutter-telemetry.config

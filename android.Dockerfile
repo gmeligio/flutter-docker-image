@@ -79,6 +79,9 @@ RUN git clone \
     --branch "$flutter_version" \
     https://github.com/flutter/flutter.git \
     "$FLUTTER_ROOT" \
+    # Cloning a tag leaves HEAD detached. Flutter takes its channel from the branch name, and without one
+    # it uses the feature defaults of master instead of stable (flutter/flutter#196916).
+    && git -C "$FLUTTER_ROOT" switch --create stable \
     && chown -R flutter:flutter "$FLUTTER_ROOT" \
     && flutter --version \
     && flutter config --no-cli-animations \
