@@ -5,7 +5,7 @@ min_version = "2026.12.1"
 locked = true
 
 [tools]
-cue = "0.18.0"
+cue = "0.18.1"
 git-cliff = "2.14.2"
 # For update-android-version: the flutter-android container lacks jq.
 jq = "1.8.2"
